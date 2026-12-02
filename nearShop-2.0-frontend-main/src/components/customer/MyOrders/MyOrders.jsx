@@ -11,6 +11,12 @@ export default function MyOrders() {
   const [sort, setSort] = useState("newest");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // const [reloadNow,setReloadNow] = useState(false);
+
+  //handle reload
+  // const handleReload = ()=>{
+  //   setReloadNow(reloadNow);
+  // }
 
   // Fetch customer's orders
   useEffect(() => {
@@ -189,6 +195,7 @@ export default function MyOrders() {
     <div className="customer-orders-container">
       <div className="nearshop-orders-page">
         <h2 className="page-title">My Orders</h2>
+                          {/* <button className="reload-button" onClick ={handleReload}>Reload Content </button> */}
 
         {/* FILTER BAR */}
         <div className="orders-toolbar">
@@ -225,6 +232,7 @@ export default function MyOrders() {
               <option value="newest">Newest</option>
               <option value="oldest">Oldest</option>
             </select>
+
           </div>
         </div>
 

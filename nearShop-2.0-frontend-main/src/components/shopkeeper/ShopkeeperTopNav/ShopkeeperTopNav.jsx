@@ -12,6 +12,7 @@ import HamburgerMenu from "../../Hamburgers/HamburgerMenu";
 import Logout from "../../LoginSignup/Logout";
 import { LINKS } from "../../../constants/LinksUtility";
 import { useCustomer } from "../../customer/CustomerContext/CustomerContext";
+import Loading from "../../Loading/Loading";
 
 export default function ShopkeeperTopNav() {
   const [profileOpen, setProfileOpen] = useState(false);
@@ -21,6 +22,31 @@ export default function ShopkeeperTopNav() {
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const {currShopName,shopActive} = useCustomer();
   const dropdownRef = useRef(null);
+  const [shopApproved,setShopApproved] = useState("PENDING");
+
+  const fetchShopStatus = async ()=>{
+      try{
+        setLoading(true);
+        const res = await axios.get(`${LINKS.API_BASE_URL}/api/shop/getShopProfile`,
+        {withCredentials:true}
+        );
+        setLoading(false);
+        console.log(res.data);
+        if(res.data.shopDTO.status == "APPROVED"){
+          setShopApproved("APPROVED");
+        }
+        else{
+          setShopApproved("res.data.shopDTO.status");
+        }
+      }catch(e){
+
+      }
+    }
+
+  useEffect(()=>{
+    
+    fetchShopStatus();
+  },[]);
 
   // Fetch shop name and opening status
   useEffect(() => {
@@ -253,8 +279,10 @@ export default function ShopkeeperTopNav() {
         </div> */}
 
       </header>
-
-      <Outlet />
+    {shopApproved=="APPROVED"? <Outlet/> : <div>
+    {loading && <Loading></Loading>}
+    {     loading &&  <><p className="p-approved">Your shop is pending for aproval form admin!!</p>   </>}   
+   </div>}
     </>
   );
 }

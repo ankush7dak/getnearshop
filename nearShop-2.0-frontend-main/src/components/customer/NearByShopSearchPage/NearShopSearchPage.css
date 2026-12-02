@@ -828,3 +828,7 @@
   color: #dc2626;
   background: #feecec;
 }
+.reload-button{
+  border: 2px solid rgb(10, 155, 10);
+  background-color: #3bdf77 ;
+}

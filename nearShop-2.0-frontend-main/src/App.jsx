@@ -35,6 +35,14 @@ import MyCustomers from './components/shopkeeper/ShopkeeperCustomers/MyCustomers
 import DownloadApp from './components/DownloadApp/DownloadApp';
 import ShopkeeperTopNav from './components/shopkeeper/ShopkeeperTopNav/ShopkeeperTopNav';
 
+//admin
+import AdminLayout from "./components/Admin/AdminLayout";
+import AdminDashboard from "./components/Admin/AdminDashboard";
+import ShopApproval from "./components/Admin/ShopApproval";
+import ShopApplicationDetails from "./components/Admin/ShopApplicationDetails";
+import ApprovalHistory from "./components/Admin/ApprovalHistory";
+import AdminNavbar from './components/Admin/AdminNavbar';
+
 
 function App() {
   const userRole = localStorage.getItem('role');
@@ -51,8 +59,8 @@ function App() {
       if (window.history.length > 1) {
         navigate(-1);
       } else {
-        if(userRole == 'shopkeeper') navigate("/shopkeeper/dashboard", { replace: true });
-        else if(userRole == 'customer') navigate("/customer/home", { replace: true });
+        if (userRole == 'shopkeeper') navigate("/shopkeeper/dashboard", { replace: true });
+        else if (userRole == 'customer') navigate("/customer/home", { replace: true });
       }
     }).then(listener => {
       backButtonListener = listener;
@@ -109,12 +117,26 @@ function App() {
           <Route path="mycustomers" element={<MyCustomers />} />
         </Route>
 
-
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute allowedRoles={[Roles.admin]}>
+              <AdminNavbar />
+            </ProtectedRoute>
+          }
+        >
+          <Route index element={<AdminDashboard />} />
+          <Route
+            path="dashboard"
+            element={<AdminDashboard/>}
+          />
+        </Route>
         {/* Public route */}
         <Route path="/" element={<Login />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<SignUp />} />
         <Route path="/getNewRole" element={<GetNewRole />} />
+        <Route path="/api/shop/addNewCustomer/*" element={<Login />} />
 
 
 

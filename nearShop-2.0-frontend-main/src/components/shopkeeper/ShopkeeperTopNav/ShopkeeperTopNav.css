@@ -42,6 +42,10 @@
   align-items: center;
   gap: 14px;
 }
+.p-approved{
+  height: 100vw;
+  text-align: center;
+}
 
 /* STATUS BUTTON */
 

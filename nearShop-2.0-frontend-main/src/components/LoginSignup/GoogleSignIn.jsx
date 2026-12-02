@@ -222,7 +222,7 @@ const GoogleSignIn = () => {
   const { setUser } = useContext(AuthContext);
   const navigate = useNavigate();
 
-  const [loginRole, setLoginRole] = useState("");
+  const [loginRole, setLoginRole] = useState("customer");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [pluginReady, setPluginReady] = useState(false);
@@ -273,7 +273,7 @@ const GoogleSignIn = () => {
       setError("");
 
       // STEP 1: Verify Google ID token
-      await axios.post(
+      const res = await axios.post(
         `${API}/auth/google/verify`,
         {
           credential: googleIdToken,
@@ -283,6 +283,8 @@ const GoogleSignIn = () => {
           params: { role: loginRole },
         }
       );
+      console.log(res.data + "google");
+      
 
       // STEP 2: Fetch actual role using JWT cookie
       const roleResponse = await axios.get(
@@ -339,7 +341,7 @@ const GoogleSignIn = () => {
       console.error("Google authentication failed:", err);
 
       if (err.response?.status === 401) {
-        setError("Authentication failed. Please try again.");
+        setError(err.response?.data?.errorMessage.message);
       } else if (err.response?.status === 403) {
         setError("You are not authorized.");
       } else {
@@ -461,7 +463,7 @@ const GoogleSignIn = () => {
         <p className="google-error">{error}</p>
       )}
 
-      <p>Or</p>
+      {/* <p>Or</p>    */}
 
     </div>
   );

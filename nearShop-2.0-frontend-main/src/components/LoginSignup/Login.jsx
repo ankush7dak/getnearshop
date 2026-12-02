@@ -188,7 +188,7 @@ const Login = () => {
           <p className="error">{error}</p>
         )}
 
-        <input
+        {/* <input
           type="tel"
           placeholder="Mobile"
           value={mobile}
@@ -237,7 +237,7 @@ const Login = () => {
           <span onClick={() => navigate("/signup")}>
             Signup
           </span>
-        </p>
+        </p> */}
 
       </form>
     </div>

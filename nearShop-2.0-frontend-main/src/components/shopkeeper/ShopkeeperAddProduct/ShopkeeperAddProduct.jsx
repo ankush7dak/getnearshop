@@ -157,7 +157,7 @@ export default function ShopkeeperAddProduct() {
         <AddSubCategoryModal setShowModal={setShowModal} refreshSubCategories={fetchSubCategories}></AddSubCategoryModal>
       )}
       <div className={showModal ? "blurred" : ""}>
-        <ShopkeeperTopNav />
+        {/* <ShopkeeperTopNav /> */}
 
         <div className="add-product-page">
 

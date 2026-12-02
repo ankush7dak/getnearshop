@@ -37,7 +37,7 @@ const DownloadApp = () => {
           <FaEllipsisV />
         </button>
       )}
-
+      <p className="download-icon">download app</p>
     </div>
   );
 };

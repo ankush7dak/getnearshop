@@ -3,12 +3,12 @@ import { useEffect, useState, useCallback, useRef } from "react";
 import { FaStar, FaStore, FaSearch, FaShoppingCart, FaShopware } from "react-icons/fa";
 import axios from "axios";
 import "./NearShopSearchPage.css";
-import { useCustomer } from "../CustomerContext/CustomerContext";
 import { useNavigate } from "react-router-dom";
 import { LINKS } from "../../../constants/LinksUtility";
 import Loading from "../../Loading/Loading";
 import CustomerJoinShop from "../CustomerJoinShop/CustomerJoinShop";
 import JoinShopQR from "../CustomerJoinShop/JoinShopQR";
+import ReloadButton from "../../ReloadButton/ReloadButton";
 
 const STORAGE_KEY = "nearShopSearchPageState";
 
@@ -93,8 +93,6 @@ export default function NearShopSearchPage() {
   const [error, setError] = useState("");
 
   const navigate = useNavigate();
-  const { setShopDetails } = useCustomer();
-
   // const [products, setProducts] = useState(savedState.products || []);
   //product pagination states
   const [productPage, setProductPage] = useState(0);
@@ -104,6 +102,12 @@ export default function NearShopSearchPage() {
 
   const observerRef = useRef(null);
   const loadingProductsRef = useRef(false);
+  const [reloadNow,setReloadNow] = useState(false);
+
+  //handle reload
+  const handleReload = ()=>{
+    setReloadNow(!reloadNow);
+  }
 
   // ---------------- FETCH SHOPS ----------------
 
@@ -165,7 +169,8 @@ export default function NearShopSearchPage() {
     shopDistanceRange,
     shopPage,
     shopSearchSize,
-    userLocation
+    userLocation,
+    reloadNow
   ]);
 
   // ---------------- FETCH CATEGORIES ----------------
@@ -454,6 +459,9 @@ export default function NearShopSearchPage() {
         <div className="nearshop-heading-icon">
           <FaStore />
         </div>
+        <button className="reload-button" onClick={handleReload}>Reload Content </button>
+
+        
       </section>
 
       {/* SHOP SEARCH AND FILTERS */}

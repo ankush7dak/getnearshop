@@ -10,6 +10,12 @@
   font-family: inherit;
 }
 
+.download-icon{
+  font-family: 'Courier New', Courier, monospace;
+  font-size-adjust: inherit ;
+  font-size: 7px;
+}
+
 /* Initial animated download icon */
 .download-intro {
   width: 46px;

@@ -63,6 +63,7 @@ export function CustomerProvider({ children }) {
     const [shopDetails, setShopDetails] = useState(null);
     const [shopActive,setShopActive] = useState(false);
     const [currShopName,setCurrShopName] = useState("");
+    const [reloadNow,setReloadNow] = useState(false);
 
     useEffect(() => {
 
@@ -84,7 +85,7 @@ export function CustomerProvider({ children }) {
     return (
         <CustomerContext.Provider value={{ shopDetails, setShopDetails ,shopActive,currShopName,
         setShopActive,
-        setCurrShopName}}>
+        setCurrShopName,reloadNow,setReloadNow}}>
             {children}
         </CustomerContext.Provider>
     );

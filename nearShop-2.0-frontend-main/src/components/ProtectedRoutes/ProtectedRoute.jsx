@@ -12,7 +12,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
   const role = user;
 
   if(loading) return <Loader></Loader>;
-
+console.log('hello_ak'+role);
   if(role==null) return <Navigate to="/login" replace />;
 
 
