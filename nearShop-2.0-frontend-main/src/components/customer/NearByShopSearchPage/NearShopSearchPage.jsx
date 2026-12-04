@@ -1,9 +1,10 @@
 import { useEffect, useState, useRef, useCallback } from "react";
-import { FaStar, FaStore, FaSearch, FaShoppingCart, FaSyncAlt, FaArrowLeft } from "react-icons/fa";
+import { FaStar, FaStore, FaSearch, FaShoppingCart, FaSyncAlt, FaArrowLeft, FaPhoneAlt, FaMapMarkerAlt, FaClock, FaTruck } from "react-icons/fa";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { LINKS } from "../../../constants/LinksUtility";
 import "./NearShopSearchPage.css";
+import { QRCodeSVG } from "qrcode.react";
 
 const SIZE = 10;
 const STORAGE_KEY = "nearShopSearchPreferences.v2";
@@ -16,6 +17,273 @@ const idOf = (p) => p.productId ?? p.id;
 const validNumber = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
 const active = (shop) => [true, 1, "1", "true"].includes(shop.isActive);
 const money = (v) => validNumber(v) && Number(v) >= 0 ? `₹${Number(v).toFixed(2)}` : "Price unavailable";
+// Accept Indian local mobile numbers and international phone numbers.
+function phoneHref(value) {
+  const phone = String(value ?? "").trim().replace(/[\s().-]/g, "");
+  return /^\+?\d{7,15}$/.test(phone) ? `tel:${phone}` : null;
+}
+function formatTime(value) {
+  const match = /^(\d{2}):(\d{2})/.exec(String(value ?? ""));
+  if (!match) return "";
+  const h = Number(match[1]);
+  if (h > 23 || Number(match[2]) > 59) return "";
+  return `${h % 12 || 12}:${match[2]} ${h < 12 ? "AM" : "PM"}`;
+}
+function productAvailable(product, qty = 0) {
+  return [true, 1, "1", "true"].includes(product.isAvailable)
+    && (!validNumber(product.stock) || Number(product.stock) > qty);
+}
+function ShopProfile({ shop, back, openCart, count, cartBusy }) {
+  const phone = phoneHref(shop.mobile);
+
+  const address = [
+    shop.address,
+    shop.city,
+    shop.state,
+    shop.pincode
+  ].filter(Boolean).join(", ");
+
+  const opening = formatTime(shop.openingTime);
+  const closing = formatTime(shop.closingTime);
+
+  // QR value compatible with your existing shop ID scanner.
+  const qrValue = `${window.location.origin}/api/shop/addNewCustomer/${encodeURIComponent(shop.id)}`;
+
+  const [showQR, setShowQR] = useState(false);
+
+  useEffect(() => {
+    setShowQR(false);
+  }, [shop.id]);
+
+  useEffect(() => {
+    if (!showQR) return;
+
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setShowQR(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [showQR]);
+
+  return (
+    <section className="nsp-profile" aria-label="Shop profile">
+
+      {/* SHOP PROFILE HEADER */}
+
+      <div className="nsp-profile-top">
+
+        {/* SHOP LOGO */}
+
+        <span className="nsp-profile-avatar">
+          <SafeImage
+            src={shop.logoUrl || shop.logo_url}
+            alt={`${shop.shopName || "Shop"} logo`}
+            fallback={<FaStore aria-hidden="true" />}
+          />
+        </span>
+
+        {/* SHOP NAME */}
+
+        <div className="nsp-profile-name">
+          <h2>{shop.shopName || "Local shop"}</h2>
+
+          <p>{shop.categoryName || "Local store"}</p>
+
+          <span
+            className={`nsp-status ${
+              active(shop) ? "is-open" : "is-closed"
+            }`}
+          >
+            {active(shop) ? "Open" : "Closed"}
+          </span>
+        </div>
+
+        {/* SHOP QR CODE */}
+
+        {qrValue && (
+          <button
+            type="button"
+            className="nsp-shop-qr"
+            onClick={() => setShowQR(true)}
+            aria-label="Enlarge shop QR code"
+          >
+            <QRCodeSVG
+              value={qrValue}
+              size={65}
+              level="M"
+              marginSize={4}
+              bgColor="#ffffff"
+              fgColor="#111827"
+            />
+
+            <span>Scan QR to connect friends</span>
+          </button>
+        )}
+
+        {/* CALL SHOP */}
+
+        {phone ? (
+          <a
+            className="nsp-call"
+            href={phone}
+            aria-label={`Call ${shop.shopName || "shop"}`}
+          >
+            <FaPhoneAlt aria-hidden="true" />
+            <span>Call Shop</span>
+          </a>
+        ) : (
+          <button
+            className="nsp-call"
+            disabled
+            type="button"
+          >
+            <FaPhoneAlt aria-hidden="true" />
+            <span>No phone</span>
+          </button>
+        )}
+      </div>
+
+      {/* SHOP DETAILS */}
+
+      <div className="nsp-profile-details">
+
+        {opening && closing && (
+          <p>
+            <FaClock aria-hidden="true" />
+            <span>{opening} – {closing}</span>
+          </p>
+        )}
+
+        {address && (
+          <p>
+            <FaMapMarkerAlt aria-hidden="true" />
+            <span>{address}</span>
+          </p>
+        )}
+
+        <p>
+          <FaTruck aria-hidden="true" />
+
+          <span>
+            {shop.providesDelivery === true
+              ? `Home delivery available${
+                  validNumber(shop.deliveryRange) &&
+                  Number(shop.deliveryRange) > 0
+                    ? ` within ${shop.deliveryRange} km`
+                    : ""
+                }`
+              : shop.providesDelivery === false
+                ? "Shop pickup"
+                : "Delivery details unavailable"}
+          </span>
+        </p>
+
+      </div>
+
+      {shop.description && (
+        <p className="nsp-profile-description">
+          {shop.description}
+        </p>
+      )}
+
+      {/* SHOP ACTIONS */}
+
+      <div className="nsp-profile-actions">
+
+        <button
+          type="button"
+          className="cart-summary-button secondary"
+          onClick={back}
+          disabled={cartBusy}
+        >
+          <FaArrowLeft aria-hidden="true" />
+          Explore shops
+        </button>
+
+        <button
+          type="button"
+          className="cart-summary-button"
+          onClick={openCart}
+          disabled={cartBusy}
+        >
+          <FaShoppingCart aria-hidden="true" />
+          My Cart{count > 0 ? ` (${count})` : ""}
+        </button>
+
+      </div>
+
+      {/* ENLARGED QR MODAL */}
+
+      {showQR && qrValue && (
+        <div
+          className="nsp-qr-overlay"
+          onClick={() => setShowQR(false)}
+        >
+          <div
+            className="nsp-qr-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Shop QR code"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="nsp-qr-close"
+              onClick={() => setShowQR(false)}
+              aria-label="Close QR code"
+              autoFocus
+            >
+              ×
+            </button>
+
+            <span className="nsp-qr-brand">
+              GetNearShop
+            </span>
+
+            <h2>{shop.shopName || "Local shop"}</h2>
+
+            <p>Scan to join this shop</p>
+
+            <div className="nsp-qr-large">
+              <QRCodeSVG
+                value={qrValue}
+                size={220}
+                level="M"
+                marginSize={4}
+                bgColor="#ffffff"
+                fgColor="#111827"
+              />
+            </div>
+
+            <span className="nsp-qr-shop-id">
+              Shop ID: {shop.id}
+            </span>
+
+            <p className="nsp-qr-instruction">
+              Open GetNearShop and scan this QR code
+              to connect with this shop.
+            </p>
+
+            <button
+              type="button"
+              className="nsp-qr-done"
+              onClick={() => setShowQR(false)}
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+
+    </section>
+  );
+}
 function readPreferences() {
   try { return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "{}") || {}; }
   catch { return {}; }
@@ -182,6 +450,7 @@ export default function NearShopSearchPage() {
     if (cartLock.current || cartLoading || cartError || shopId == null) return;
     const productId = idOf(product);
     if (productId == null || !validNumber(product.price) || Number(product.price) < 0) return;
+    if (task === "add" && !productAvailable(product, Number(cart[productId]) || 0)) return;
     if (product.shopId != null && String(product.shopId) !== String(shopId)) return;
     cartLock.current = true; setCartBusy(true); setCartError("");
     cartRequest.current?.abort();
@@ -223,11 +492,46 @@ export default function NearShopSearchPage() {
         {location && <nav className="shop-pagination" aria-label="Shop pages"><button type="button" disabled={shopPage === 0 || loadingShops} onClick={() => setShopPage(p => Math.max(0, p - 1))}>Previous</button><span>Page {shopPage + 1}</span><button type="button" disabled={!moreShops || loadingShops || !!shopError} onClick={() => setShopPage(p => p + 1)}>Next</button></nav>}
       </section>
     </> : <section className="product-container" aria-label="Shop products">
-      <div className="section-heading product-section-heading"><div className="selected-shop-heading"><span className="shop-avatar"><SafeImage src={selected.logoUrl || selected.logo_url} alt="" fallback={<FaStore aria-hidden="true" />} /></span><div><span className="nearshop-eyebrow">SHOP THE COLLECTION</span><h2>{selected.shopName}</h2><p>Find your favourites and add them to your cart.</p></div></div><div className="shop-heading-actions"><button type="button" className="cart-summary-button secondary" onClick={back} disabled={cartBusy}><FaArrowLeft /> Explore shops</button><button type="button" className="cart-summary-button" onClick={() => navigate("/customer/cart")} disabled={cartBusy}><FaShoppingCart /> My Cart{count > 0 ? ` (${count})` : ""}</button></div></div>
+      <ShopProfile shop={selected} back={back} openCart={() => navigate("/customer/cart")} count={count} cartBusy={cartBusy} />
       <ErrorNotice message={subError} retry={reload} /><ErrorNotice message={cartError} retry={() => setCartRefresh(v => v + 1)} />
       <div className="product-toolbar"><div className="product-search-wrap"><FaSearch aria-hidden="true" /><input type="search" aria-label="Search products" placeholder="Search products..." value={productQuery} onChange={e => setProductQuery(e.target.value)} /></div><select className="product-category-select" aria-label="Product category" value={productCategory} onChange={e => setProductCategory(e.target.value)}><option value="All">All product categories</option>{[...new Set([...subcategories, ...(productCategory !== "All" ? [productCategory] : [])])].filter(c => c !== "All").map(c => <option key={c}>{c}</option>)}</select></div>
       <ErrorNotice message={productError} retry={() => productSession.current ? loadProducts(productSession.current) : setProductRefresh(v => v + 1)} />
-      {!productPending && <div className="product-card-container">{products.map(product => { const id = idOf(product); const qty = Math.max(0, Number(cart[id]) || 0); const disabled = cartBusy || cartLoading || !!cartError; const canAdd = validNumber(product.price) && Number(product.price) >= 0; return <article className="product-card" key={id}><div className="product-image-wrap"><SafeImage src={product.imageLink} alt={product.name || "Product"} className="product-image" fallback={<FaShoppingCart className="product-placeholder" aria-label="No product image" />} /></div><div className="product-info"><h3>{product.name || "Unnamed product"}</h3>{product.description && <p className="product-description">{product.description}</p>}<p className="product-price">{money(product.price)}</p></div><div className="cart-controls">{qty > 0 ? <><button type="button" disabled={disabled || !canAdd} aria-label={`Remove one ${product.name}`} onClick={() => updateCart(product, "delete")}>−</button><span aria-live="polite">{qty}</span><button type="button" disabled={disabled || !canAdd} aria-label={`Add one ${product.name}`} onClick={() => updateCart(product, "add")}>+</button></> : <button type="button" className="add-to-cart-btn" disabled={disabled || !canAdd} onClick={() => updateCart(product, "add")}>Add to cart</button>}</div></article>; })}</div>}
+      {!productPending && <div className="product-card-container">
+        {products.map(product => {
+          const id = idOf(product);
+          const qty = Math.max(0, Number(cart[id]) || 0);
+          const disabled = cartBusy || cartLoading || !!cartError;
+          const validPrice = validNumber(product.price) && Number(product.price) >= 0;
+          const available = productAvailable(product);
+          const canAdd = validPrice && productAvailable(product, qty);
+          const category = product.shopSubcategoryName || product.subcategoryName;
+          return (
+            <article className="product-card" key={id}>
+              <div className="product-image-wrap">
+                <SafeImage src={product.imageLink} alt={product.name || "Product"} className="product-image" fallback={<FaShoppingCart className="product-placeholder" aria-label="No product image" />} />
+              </div>
+              <div className="product-info">
+                {category && <span className="nsp-product-category">{category}</span>}
+                <h3>{product.name || "Unnamed product"}</h3>
+                {product.weight && <p className="nsp-product-weight">{product.weight}</p>}
+                {product.description && <p className="product-description">{product.description}</p>}
+                <p className="product-price">{money(product.price)}</p>
+                <span className={`nsp-status ${available ? "is-open" : "is-closed"}`}>
+                  {available ? "Available" : validNumber(product.stock) && Number(product.stock) <= 0 ? "Out of stock" : "Unavailable"}
+                </span>
+                {available && validNumber(product.stock) && Number(product.stock) <= 5 && <p className="nsp-low-stock">Only {product.stock} left</p>}
+              </div>
+              <div className="cart-controls">
+                {qty > 0 ? <>
+                  <button type="button" disabled={disabled || !validPrice} aria-label={`Remove one ${product.name}`} onClick={() => updateCart(product, "delete")}>−</button>
+                  <span aria-live="polite">{qty}</span>
+                  <button type="button" disabled={disabled || !canAdd} aria-label={`Add one ${product.name}`} onClick={() => updateCart(product, "add")}>+</button>
+                </> : <button type="button" className="add-to-cart-btn" disabled={disabled || !canAdd} onClick={() => updateCart(product, "add")}>{available ? "Add to cart" : "Unavailable"}</button>}
+              </div>
+            </article>
+          );
+        })}
+      </div>}
       {(productsLoading || productPending) && <p role="status" className="products-loading">Loading products…</p>}
       {!productsLoading && !productPending && !productError && products.length === 0 && <div className="nearshop-empty product-empty"><FaSearch /><h3>No products found</h3><p>Try another search or category.</p></div>}
       {hasMore && !productPending && !productError && <div ref={sentinel} className="product-sentinel"><button type="button" className="cart-summary-button secondary" disabled={productsLoading} onClick={() => loadProducts(productSession.current)}>Load more products</button></div>}

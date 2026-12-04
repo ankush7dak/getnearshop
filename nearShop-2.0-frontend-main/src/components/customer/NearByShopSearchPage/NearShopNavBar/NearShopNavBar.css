@@ -58,6 +58,20 @@ Don't show
     grid-template-columns: 1fr;
   }
 
+  .nearshop-navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  z-index: 1000;
+  background: white;
+  box-sizing: border-box;
+}
+  .outlet-container{
+  padding-top: 64px;
+  }
+
   .nav-brand {
     text-align: center;
   }

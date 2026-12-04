@@ -426,6 +426,8 @@
   .sk-topnav {
     padding: 10px 12px;
     gap: 8px;
+    position: fixed;
+    top: 0;
   }
 
   .sk-topnav-left {
@@ -500,6 +502,8 @@
   .sk-topnav {
     padding: 8px;
     gap: 5px;
+    position: fixed;
+    top: 0;
   }
 
   .sk-topnav .shopname {

@@ -1,26 +1,288 @@
-.loader-overlay{
+/* ===================================
+   GETNEARSHOP GLOBAL LOADER
+=================================== */
+
+.gns-loader-overlay {
+  --gns-green: #15803d;
+  --gns-light-green: #dcfce7;
+  --gns-accent-green: #4ade80;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+  box-sizing: border-box;
+
+  font-family: inherit;
+  isolation: isolate;
+}
+
+/* FULLSCREEN LOADING */
+
+.gns-loader-fullscreen {
   position: fixed;
-  top:0;
-  left:0;
-  width:100%;
-  height:100%;
-  background: rgba(0,0,0,0.4);
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  z-index:999;
+  inset: 0;
+
+  z-index: 99999;
+
+  background: rgba(15, 23, 42, 0.35);
+
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+
+  overscroll-behavior: contain;
+  touch-action: none;
+
+  animation: gnsFadeIn 0.2s ease-out;
 }
 
-.spinner{
-  width:50px;
-  height:50px;
-  border:5px solid #eee;
-  border-top:5px solid #3498db;
-  border-radius:50%;
-  animation: spin 1s linear infinite;
+/* INLINE LOADING */
+
+.gns-loader-inline {
+  position: relative;
+  width: 100%;
+  min-height: 220px;
 }
 
-@keyframes spin{
-  0%{transform:rotate(0deg)}
-  100%{transform:rotate(360deg)}
+/* LOADING CARD */
+
+.gns-loader-card {
+  width: 100%;
+  max-width: 280px;
+
+  padding: 30px 24px;
+  box-sizing: border-box;
+
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: 24px;
+
+  box-shadow:
+    0 20px 60px rgba(0, 0, 0, 0.12),
+    0 4px 15px rgba(0, 0, 0, 0.05);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  text-align: center;
+
+  animation: gnsCardEnter 0.25s ease-out;
+}
+
+.gns-loader-inline .gns-loader-card {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}
+
+/* SPINNER CONTAINER */
+
+.gns-loader-animation {
+  position: relative;
+
+  width: 72px;
+  height: 72px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  margin-bottom: 20px;
+}
+
+/* ROTATING RING */
+
+.gns-loader-ring {
+  position: absolute;
+  inset: 0;
+
+  border: 3px solid var(--gns-light-green);
+  border-top-color: var(--gns-green);
+  border-right-color: var(--gns-accent-green);
+  border-radius: 50%;
+
+  animation: gnsSpin 0.9s linear infinite;
+}
+
+/* SHOP ICON */
+
+.gns-loader-icon {
+  width: 48px;
+  height: 48px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  background: #f0fdf4;
+  color: var(--gns-green);
+
+  border-radius: 50%;
+  font-size: 24px;
+
+  animation: gnsPulse 2s ease-in-out infinite;
+}
+
+/* BRAND NAME */
+
+.gns-loader-brand {
+  color: #111827;
+
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: -0.8px;
+
+  white-space: nowrap;
+}
+
+.gns-loader-brand span {
+  color: var(--gns-green);
+}
+
+/* LOADING MESSAGE */
+
+.gns-loader-message {
+  margin: 12px 0 20px;
+
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+
+  color: #64748b;
+  overflow-wrap: anywhere;
+}
+
+/* PROGRESS BAR */
+
+.gns-loader-progress {
+  width: 100%;
+  height: 4px;
+
+  background: var(--gns-light-green);
+  border-radius: 20px;
+
+  overflow: hidden;
+}
+
+.gns-loader-progress-bar {
+  width: 40%;
+  height: 100%;
+
+  border-radius: inherit;
+
+  background: linear-gradient(
+    90deg,
+    var(--gns-green),
+    var(--gns-accent-green)
+  );
+
+  animation: gnsProgress 1.5s ease-in-out infinite;
+}
+
+/* TAGLINE */
+
+.gns-loader-tagline {
+  margin: 15px 0 0;
+
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.2px;
+
+  color: #94a3b8;
+}
+
+/* ANIMATIONS */
+
+@keyframes gnsSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gnsPulse {
+  0%, 100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(0.92);
+  }
+}
+
+@keyframes gnsProgress {
+  0% {
+    transform: translateX(-100%);
+  }
+
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+@keyframes gnsFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes gnsCardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 480px) {
+
+  .gns-loader-card {
+    max-width: 245px;
+    padding: 25px 20px;
+    border-radius: 20px;
+  }
+
+  .gns-loader-animation {
+    width: 62px;
+    height: 62px;
+  }
+
+  .gns-loader-icon {
+    width: 42px;
+    height: 42px;
+    font-size: 21px;
+  }
+
+  .gns-loader-brand {
+    font-size: 20px;
+  }
+
+  .gns-loader-message {
+    font-size: 12px;
+  }
+}
+
+/* ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .gns-loader-overlay,
+  .gns-loader-card,
+  .gns-loader-ring,
+  .gns-loader-icon,
+  .gns-loader-progress-bar {
+    animation: none;
+  }
+
 }

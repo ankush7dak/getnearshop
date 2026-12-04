@@ -1,189 +1,108 @@
+/* GetNearShop — Add Product. Scoped to avoid collisions with inventory and other forms. */
 .add-product-page {
-  padding: 20px;
-  max-width: 1100px;
-  margin: auto;
-}
-
-.popup-section{
-  position: fixed;
-  top: 0;
-  left: 0;
+  --sap-green: #15803d;
+  --sap-dark: #14532d;
+  --sap-border: #dce5de;
+  --sap-muted: #64748b;
   width: 100%;
-  height: 100%;
-  background: white;
-  z-index: 1000;
+  max-width: 1120px;
+  min-width: 0;
+  margin: 0 auto;
+  padding: clamp(12px, 3vw, 28px);
+  color: #172b21;
+  font-family: inherit;
+  box-sizing: border-box;
 }
-
-.blurred {
-  filter: blur(5px);
+.add-product-page *, .add-product-page *::before, .add-product-page *::after { box-sizing: border-box; }
+.add-product-page button, .add-product-page input, .add-product-page select, .add-product-page textarea { font: inherit; }
+.add-product-page button { cursor: pointer; }
+.add-product-page button:disabled { cursor: not-allowed; opacity: .58; }
+.add-product-page :focus-visible { outline: 2px solid var(--sap-green); outline-offset: 3px; }
+.add-product-page [hidden] { display: none !important; }
+.add-product-page.sap-modal-open { filter: blur(3px); pointer-events: none; user-select: none; }
+.add-product-page .page-header { display: flex; align-items: center; gap: 14px; margin: 0 0 22px; }
+.add-product-page .sap-header-icon { width: 48px; height: 48px; flex: 0 0 48px; display: grid; place-items: center; border-radius: 14px; background: #dcfce7; color: var(--sap-green); font-size: 20px; }
+.add-product-page .page-header h2 { margin: 0 0 4px; color: var(--sap-dark); font-size: clamp(21px, 3vw, 29px); line-height: 1.25; }
+.add-product-page .page-header p { margin: 0; color: var(--sap-muted); font-size: 13px; line-height: 1.5; }
+.add-product-page .product-form { display: block; min-width: 0; width: 100%; margin: 0; padding: clamp(14px, 3vw, 28px); background: #fff; border: 1px solid #e4ece5; border-radius: 18px; box-shadow: 0 6px 24px rgba(20, 83, 45, .06); }
+.add-product-page .sap-fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+.add-product-page .sap-content { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.45fr); gap: clamp(18px, 3vw, 30px); align-items: start; }
+.add-product-page .image-section, .add-product-page .sap-details { min-width: 0; width: 100%; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+.add-product-page .image-section h3, .add-product-page .sap-details h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--sap-dark); }
+.add-product-page .image-section h3 span { color: #b91c1c; }
+.add-product-page .upload-box { position: relative; isolation: isolate; width: 100%; max-width: 100%; aspect-ratio: 1 / 1; min-height: 0; display: grid; place-items: center; overflow: hidden; border: 2px dashed #b8d8c0; border-radius: 15px; background: #f5fbf6; transition: border-color .18s, background .18s; }
+.add-product-page .upload-box:hover, .add-product-page .upload-box.is-dragging { border-color: var(--sap-green); background: #eaf8ed; }
+.add-product-page .upload-box > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-width: 100%; padding: 10px; object-fit: contain; object-position: center; }
+.add-product-page .sap-upload-placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px; width: 100%; padding: 18px; border: 0; background: transparent; color: var(--sap-dark); text-align: center; }
+.add-product-page .sap-upload-placeholder svg { font-size: 36px; color: var(--sap-green); }
+.add-product-page .sap-upload-placeholder strong { font-size: 15px; }
+.add-product-page .sap-upload-placeholder span { font-size: 12px; color: var(--sap-muted); line-height: 1.5; }
+.add-product-page .sap-remove-image { position: absolute; top: 10px; right: 10px; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #fecaca; border-radius: 50%; background: #fff; color: #b91c1c; z-index: 2; }
+.add-product-page .sap-upload-modes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.add-product-page .sap-upload-modes button, .add-product-page .sap-camera-actions button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 44px; padding: 9px 10px; border: 1px solid #b9ddc2; border-radius: 9px; background: #fff; color: var(--sap-dark); font-size: 13px; font-weight: 600; line-height: 1.35; }
+.add-product-page .sap-upload-modes button:hover:not(:disabled) { background: #ecfdf5; border-color: var(--sap-green); }
+.add-product-page .sap-upload-modes svg, .add-product-page .btn-group svg, .add-product-page .btn-add-category svg { flex-shrink: 0; }
+.add-product-page .sap-image-hint, .add-product-page .sap-image-meta { margin: 0; font-size: 12px; line-height: 1.6; color: var(--sap-muted); overflow-wrap: anywhere; }
+.add-product-page .sap-image-meta button, .add-product-page .sap-error button { border: 0; background: transparent; color: var(--sap-dark); text-decoration: underline; padding: 0 3px; font-weight: 700; }
+.add-product-page .sap-camera-view { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #172b21; }
+.add-product-page .sap-camera-view video { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.add-product-page .sap-camera-wait { position: absolute; top: 45%; left: 0; right: 0; text-align: center; color: #fff; font-size: 13px; pointer-events: none; }
+.add-product-page .sap-camera-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 8px; }
+.add-product-page .sap-camera-actions button:first-child { background: var(--sap-green); color: white; border-color: var(--sap-green); }
+.add-product-page .sap-image-processing { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 12px; background: rgba(255,255,255,.9); color: var(--sap-dark); font-size: 13px; font-weight: 600; }
+.add-product-page .sap-spinner { display: inline-block; width: 17px; height: 17px; flex: 0 0 17px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: sap-spin .7s linear infinite; }
+@keyframes sap-spin { to { transform: rotate(360deg); } }
+.add-product-page .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; width: 100%; min-width: 0; }
+.add-product-page .sap-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.add-product-page .form-grid .full { grid-column: 1 / -1; }
+.add-product-page .form-grid label { display: block; margin: 0; font-size: 13px; font-weight: 650; color: #334155; line-height: 1.4; }
+.add-product-page .form-grid input, .add-product-page .form-grid select, .add-product-page .form-grid textarea { display: block; width: 100%; max-width: 100%; min-width: 0; min-height: 44px; margin: 0; padding: 10px 12px; border: 1px solid var(--sap-border); border-radius: 9px; background: #fff; color: #172b21; font-size: 16px; line-height: 1.4; }
+.add-product-page .form-grid input::placeholder, .add-product-page .form-grid textarea::placeholder { color: #94a3b8; }
+.add-product-page .form-grid input:focus, .add-product-page .form-grid select:focus, .add-product-page .form-grid textarea:focus { border-color: var(--sap-green); outline: none; box-shadow: 0 0 0 3px rgba(21,128,61,.12); }
+.add-product-page .form-grid textarea { min-height: 110px; resize: vertical; }
+.add-product-page .sub-category-1 { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.add-product-page .btn-add-category { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 5px 9px; background: #ecfdf5; color: var(--sap-green); border: 1px solid #bbf7d0; border-radius: 7px; font-size: 12px; font-weight: 700; }
+.add-product-page .btn-add-category:hover:not(:disabled) { background: #dcfce7; }
+.add-product-page .form-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin: 24px 0 0; padding: 20px 0 0; border-top: 1px solid #e5ece5; }
+.add-product-page .toggle { position: relative; display: inline-flex; gap: 10px; align-items: center; min-width: 0; cursor: pointer; }
+.add-product-page .toggle input { position: absolute; opacity: 0; width: 44px; height: 26px; margin: 0; }
+.add-product-page .sap-switch { position: relative; display: block; width: 44px; height: 26px; flex: 0 0 44px; border-radius: 20px; background: #cbd5e1; transition: background .18s; }
+.add-product-page .sap-switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: white; box-shadow: 0 1px 3px #0002; transition: transform .18s; }
+.add-product-page .toggle input:checked + .sap-switch { background: var(--sap-green); }
+.add-product-page .toggle input:checked + .sap-switch::after { transform: translateX(18px); }
+.add-product-page .toggle input:focus-visible + .sap-switch { outline: 2px solid var(--sap-green); outline-offset: 3px; }
+.add-product-page .toggle strong, .add-product-page .toggle small { display: block; line-height: 1.5; }
+.add-product-page .toggle strong { font-size: 13px; color: #334155; }
+.add-product-page .toggle small { font-size: 11px; color: var(--sap-muted); }
+.add-product-page .btn-group { display: flex; flex-wrap: wrap; gap: 10px; min-width: 0; }
+.add-product-page .btn-group button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 17px; border-radius: 9px; font-size: 14px; font-weight: 650; }
+.add-product-page .btn-group .save { border: 1px solid var(--sap-green); background: var(--sap-green); color: #fff; }
+.add-product-page .btn-group .save:hover:not(:disabled) { background: var(--sap-dark); }
+.add-product-page .btn-group .cancel { background: #fff; border: 1px solid var(--sap-border); color: #475569; }
+.add-product-page .btn-group .cancel:hover:not(:disabled) { background: #f1f5f9; }
+.add-product-page .sap-error { margin: 0; color: #b91c1c; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.add-product-page .sap-notice { margin: 0 0 18px; padding: 12px 14px; border: 1px solid; border-radius: 9px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.add-product-page .sap-notice-error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+.add-product-page .sap-notice-success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+/* Compatibility for the existing non-portaled AddSubCategoryModal. */
+.sap-modal-host .overlay { position: fixed; inset: 0; z-index: 1100; display: flex; justify-content: center; align-items: center; padding: 16px; background: rgba(0,0,0,.4); }
+.sap-modal-host .popup-section { position: fixed; inset: 0; z-index: 1100; overflow: auto; background: white; }
+.sap-modal-host .modal { width: min(100%, 400px); max-height: 90vh; overflow: auto; padding: 24px; border-radius: 12px; background: #fff; box-sizing: border-box; }
+@media (max-width: 760px) {
+  .add-product-page .sap-content { grid-template-columns: minmax(0, 1fr); }
+  .add-product-page .image-section { max-width: 420px; margin-inline: auto; }
+  .add-product-page .upload-box { aspect-ratio: 4 / 3; }
+  .add-product-page .sap-details { padding-top: 18px; border-top: 1px solid #e5ece5; }
 }
-
-.overlay{
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0,0,0,0.3);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
+@media (max-width: 480px) {
+  .add-product-page { padding: 12px; }
+  .add-product-page .product-form { padding: 13px; border-radius: 13px; }
+  .add-product-page .form-grid { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+  .add-product-page .form-footer { flex-direction: column; align-items: stretch; }
+  .add-product-page .btn-group { width: 100%; }
+  .add-product-page .btn-group button { flex: 1 1 110px; padding-inline: 10px; }
 }
-
-.modal{
-  background: white;
-  padding: 30px;
-  border-radius: 10px;
-  width: 400px;
-}
-
-/* Header */
-.page-header h2 {
-  margin-bottom: 4px;
-}
-
-.page-header p {
-  color: gray;
-}
-
-.sub-category-1{
-  display: flex;
-  justify-content: space-between;
-}
-.sub-category-2{
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 20px;
-}
-
-.btn-add-category{
-  background-color: var(--primary-color);
-  font-size: 7px;
-
-}
-
-/* Image Upload */
-.image-section {
-  display: flex;
-  justify-content: center;
-  margin: 20px 0;
-}
-
-.upload-box {
-  width: 220px;
-  height: 220px;
-  border: 2px dashed #cbd5f5;
-  border-radius: 18px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  cursor: pointer;
-  background: #eef2ff;
-  transition: 0.2s;
-}
-
-.upload-box:hover {
-  border-color: #6366f1;
-}
-
-.upload-box img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 18px;
-}
-
-/* Form */
-.product-form {
-  background: white;
-  padding: 24px;
-  border-radius: 18px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.06);
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 14px;
-}
-
-.form-grid label {
-  font-size: 13px;
-  font-weight: 500;
-}
-
-.form-grid input,
-.form-grid select,
-.form-grid textarea {
-  width: 100%;
-  margin-top: 4px;
-  padding: 9px;
-  border-radius: 10px;
-  border: 1px solid #ddd;
-}
-
-.form-grid textarea {
-  min-height: 90px;
-}
-
-.full {
-  grid-column: 1 / -1;
-}
-
-/* Footer */
-.form-footer {
-  margin-top: 18px;
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.toggle {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.btn-group {
-  display: flex;
-  gap: 10px;
-}
-
-.save {
-  background: #4f46e5;
-  color: white;
-  border: none;
-  padding: 10px 16px;
-  border-radius: 10px;
-  cursor: pointer;
-}
-
-.cancel {
-  background: #f3f4f6;
-  border: none;
-  padding: 10px 16px;
-  border-radius: 10px;
-  cursor: pointer;
-}
-
-
-
-/* Mobile */
-@media (max-width: 600px) {
-  .form-footer {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .btn-group {
-    width: 100%;
-  }
-
-  .btn-group button {
-    flex: 1;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .add-product-page *, .add-product-page *::before, .add-product-page *::after { transition: none !important; }
+  .add-product-page .sap-spinner { animation: none; }
 }

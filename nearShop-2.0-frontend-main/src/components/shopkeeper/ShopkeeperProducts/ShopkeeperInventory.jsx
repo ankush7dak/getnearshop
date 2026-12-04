@@ -7,7 +7,6 @@ import {
   FaDownload,
   FaTrash,
   FaEyeSlash,
-  FaEye,
   FaBoxes,
   FaEdit,
   FaTimes,
@@ -15,14 +14,13 @@ import {
   FaImage,
   FaCheck,
   FaExclamationTriangle,
-  FaPlus,
-  FaBoxOpen
+  FaBoxOpen,
+  FaPlus
 } from "react-icons/fa";
 
-import ShopkeeperTopNav from "../ShopkeeperTopNav/ShopkeeperTopNav";
 import axios from "axios";
 import { LINKS } from "../../../constants/LinksUtility";
-import Loading from "../../Loading/Loading";
+import { useNavigate } from "react-router-dom";
 
 export default function ShopkeeperInventoryPro() {
   const [filtered, setFiltered] = useState([]);
@@ -34,8 +32,15 @@ export default function ShopkeeperInventoryPro() {
   const [selected, setSelected] = useState([]);
 
   const [loading, setLoading] = useState(false);
-  const [page, setPage] = useState(0);
-  const [size] = useState(8);
+  const size = 8;
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const requestRef = useRef(null);
+  const savingRef = useRef(false);
+  const sentinelRef = useRef(null);
+  const [retry, setRetry] = useState(0);
+  const [categoryCache, setCategoryCache] = useState([]);
   const [hasMore, setHasMore] = useState(true);
 
   const [editId, setEditId] = useState(null);
@@ -43,7 +48,6 @@ export default function ShopkeeperInventoryPro() {
   const [imageFile, setImageFile] = useState(null);
   const [subCategories, setSubcategories] = useState([]);
 
-  const containerRef = useRef(null);
   const loadingRef = useRef(false);
   const pageRef = useRef(0);
   const hasMoreRef = useRef(true);
@@ -51,114 +55,101 @@ export default function ShopkeeperInventoryPro() {
   // ---------------------------------------
   // Fetch inventory
   // ---------------------------------------
+  const navigate = useNavigate();
+  const nativateToAddProduct = () => {
+    navigate("/shopkeeper/add-products");
+  }
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const fetchAllInventoryData = useCallback(async (pageNumber = 0) => {
-    if (loadingRef.current) return;
-
+    if (loadingRef.current || !hasMoreRef.current) return;
+    const controller = new AbortController();
+    requestRef.current = controller;
+    loadingRef.current = true;
+    setLoading(true);
+    setError("");
     try {
-      loadingRef.current = true;
-      setLoading(true);
-
-      const res = await axios.get(
+      const { data } = await axios.get(
         `${LINKS.API_BASE_URL}/api/shop/getAllInvertoryData`,
         {
-          withCredentials: true,
-          params: {
-            page: pageNumber,
-            size,
-            search,
+          withCredentials: true, signal: controller.signal, params: {
+            page: pageNumber, size, search: debouncedSearch,
             category: category === "ALL" ? "" : category
-          },
-          headers: {
-            "Content-Type": "application/json"
           }
         }
       );
-
-      const newItems = res.data.productDTOList || [];
-      const isLastPage = res.data.isLastPage;
-
-      setFiltered((prev) =>
-        pageNumber === 0 ? newItems : [...prev, ...newItems]
-      );
-
-      hasMoreRef.current = !isLastPage;
-      setHasMore(!isLastPage);
-
+      if (controller.signal.aborted || requestRef.current !== controller) return;
+      if (!Array.isArray(data?.productDTOList)) throw new Error("Invalid inventory response");
+      const items = data.productDTOList.filter(item => item?.productId != null);
+      setFiltered(prev => [...new Map((pageNumber === 0 ? items : [...prev, ...items]).map(item => [item.productId, item])).values()]);
+      setCategoryCache(prev => [...new Set([...prev, ...items.flatMap(item => [item.subcategoryName, item.shopSubcategoryName]).filter(Boolean)])]);
+      hasMoreRef.current = items.length > 0 && (typeof data.isLastPage === "boolean" ? !data.isLastPage : items.length === size);
+      setHasMore(hasMoreRef.current);
       pageRef.current = pageNumber;
-      setPage(pageNumber);
-    } catch (error) {
-      console.error("Inventory fetch failed:", error);
+    } catch (err) {
+      if (!controller.signal.aborted) setError("Unable to load products. Please retry.");
     } finally {
-      loadingRef.current = false;
-      setLoading(false);
+      if (requestRef.current === controller) {
+        loadingRef.current = false;
+        setLoading(false);
+      }
     }
-  }, [search, category, size]);
+  }, [debouncedSearch, category]);
 
-  // Reset inventory when search or category changes
   useEffect(() => {
     setFiltered([]);
     setSelected([]);
-
-    pageRef.current = 0;
+    pageRef.current = -1;
     hasMoreRef.current = true;
-
-    setPage(0);
+    loadingRef.current = false;
     setHasMore(true);
-
     fetchAllInventoryData(0);
-  }, [search, category, fetchAllInventoryData]);
-
-  // ---------------------------------------
-  // Infinite scrolling
-  // ---------------------------------------
+    return () => {
+      requestRef.current?.abort();
+      requestRef.current = null;
+      loadingRef.current = false;
+    };
+  }, [fetchAllInventoryData, retry]);
 
   useEffect(() => {
-    const div = containerRef.current;
-    if (!div) return;
-
-    const handleScroll = () => {
-      const isBottom =
-        div.scrollTop + div.clientHeight >= div.scrollHeight - 80;
-
-      if (
-        isBottom &&
-        hasMoreRef.current &&
-        !loadingRef.current
-      ) {
-        const nextPage = pageRef.current + 1;
-        fetchAllInventoryData(nextPage);
-      }
-    };
-
-    div.addEventListener("scroll", handleScroll);
-
-    return () => {
-      div.removeEventListener("scroll", handleScroll);
-    };
-  }, [fetchAllInventoryData]);
+    const target = sentinelRef.current;
+    if (!target || loading || error || !hasMore || saving || editId !== null) return;
+    if (typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) fetchAllInventoryData(pageRef.current + 1);
+    }, { rootMargin: "160px" });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [fetchAllInventoryData, loading, error, hasMore, saving, editId, filtered.length]);
 
   // ---------------------------------------
   // Fetch shop subcategories
   // ---------------------------------------
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchAllShopSubCategories = async () => {
       try {
         const res = await axios.get(
           `${LINKS.API_BASE_URL}/api/shop/getShopSubCategories`,
           {
+            signal: controller.signal,
             withCredentials: true
           }
         );
 
-        setSubcategories(res.data || []);
+        if (!controller.signal.aborted) setSubcategories(Array.isArray(res.data) ? res.data : []);
       } catch (error) {
         console.error("Subcategory fetch failed:", error);
       }
     };
 
     fetchAllShopSubCategories();
+    return () => controller.abort();
   }, []);
 
   // ---------------------------------------
@@ -166,14 +157,9 @@ export default function ShopkeeperInventoryPro() {
   // ---------------------------------------
 
   const categories = useMemo(() => {
-    const names = [
-      ...filtered.map((item) => item.subcategoryName),
-      ...filtered.map((item) => item.shopSubcategoryName),
-      ...subCategories
-    ];
-
-    return [...new Set(names.filter(Boolean))];
-  }, [filtered, subCategories]);
+    const names = [...categoryCache, ...subCategories.map(item => typeof item === "string" ? item : item?.name ?? item?.subcategoryName ?? item?.shopSubcategoryName), category === "ALL" ? null : category];
+    return [...new Set(names.filter(name => typeof name === "string" && name.trim() && name !== "ALL"))].sort((a, b) => a.localeCompare(b));
+  }, [categoryCache, subCategories, category]);
 
   // ---------------------------------------
   // Client-side stock filtering and sorting
@@ -189,7 +175,7 @@ export default function ShopkeeperInventoryPro() {
     }
 
     if (stockFilter === "OUT") {
-      data = data.filter((item) => Number(item.stock) === 0);
+      data = data.filter((item) => Number(item.stock) <= 0);
     }
 
     if (sort === "price") {
@@ -244,52 +230,15 @@ export default function ShopkeeperInventoryPro() {
   // Availability toggle
   // ---------------------------------------
 
-  const toggleActive = (productId) => {
-    setFiltered((prev) =>
-      prev.map((item) =>
-        item.productId === productId
-          ? {
-              ...item,
-              isAvailable: !item.isAvailable
-            }
-          : item
-      )
-    );
-
-    setEditData((prev) =>
-      prev.productId === productId
-        ? {
-            ...prev,
-            isAvailable: !prev.isAvailable
-          }
-        : prev
-    );
-  };
-
-  // ---------------------------------------
-  // Bulk delete
-  // ---------------------------------------
-
-  const bulkDelete = () => {
-    if (selected.length === 0) return;
-
-    if (!window.confirm("Delete selected products?")) return;
-
-    // Local removal only.
-    // Connect your delete API here for permanent deletion.
-
-    setFiltered((prev) =>
-      prev.filter((item) => !selected.includes(item.productId))
-    );
-
-    setSelected([]);
-  };
+  // No delete endpoint was supplied. Do not pretend local removal is permanent.
+  const bulkDelete = () => alert("Permanent deletion requires a backend delete endpoint.");
 
   // ---------------------------------------
   // Edit product
   // ---------------------------------------
 
   const handleEdit = (item) => {
+    if (search.trim() !== debouncedSearch || loadingRef.current || savingRef.current || (editId !== null && editId !== item.productId)) return;
     setEditId(item.productId);
     setEditData({
       ...item,
@@ -318,78 +267,51 @@ export default function ShopkeeperInventoryPro() {
 
     setImageFile(file);
 
-    const previewUrl = URL.createObjectURL(file);
-
-    setEditData((prev) => ({
-      ...prev,
-      previewUrl
-    }));
+    event.target.value = "";
   };
+
+  const [previewUrl, setPreviewUrl] = useState("");
+  useEffect(() => {
+    if (!imageFile) { setPreviewUrl(""); return; }
+    const url = URL.createObjectURL(imageFile);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
 
   // ---------------------------------------
   // Update product
   // ---------------------------------------
 
-  const handleUpdate = async () => {
+  const persistProduct = async (product, file = null, closeEditor = false) => {
+    if (savingRef.current || loadingRef.current) return;
+    const name = String(product.name ?? "").trim();
+    const validNumber = value => value != null && String(value).trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
+    if (!name || ![product.price, product.cost, product.stock].every(validNumber) || !Number.isSafeInteger(Number(product.stock))) {
+      alert("Enter a product name, non-negative prices and a whole-number stock quantity.");
+      return;
+    }
+    const payload = { productId: product.productId, name, price: Number(product.price), cost: Number(product.cost), description: product.description ?? "", stock: Number(product.stock), weight: product.weight, isAvailable: Boolean(product.isAvailable) };
+    const formData = new FormData();
+    Object.entries(payload).forEach(([key, value]) => { if (value != null) formData.append(key, String(value)); });
+    if (file) formData.append("productImage", file);
+    savingRef.current = true;
+    setSaving(true);
     try {
-      setLoading(true);
-
-      const payload = {
-        productId: editData.productId,
-        name: editData.name,
-        price: Number(editData.price),
-        cost: Number(editData.cost),
-        description: editData.description || "",
-        stock: Number(editData.stock),
-        weight: editData.weight,
-        isAvailable: editData.isAvailable
-      };
-
-      const formData = new FormData();
-
-      Object.entries(payload).forEach(([key, value]) => {
-        if (value !== null && value !== undefined) {
-          formData.append(key, value);
-        }
-      });
-
-      if (imageFile) {
-        formData.append("productImage", imageFile);
-      }
-
-      const res = await axios.post(
-        `${LINKS.API_BASE_URL}/api/shop/updateProduct`,
-        formData,
-        {
-          withCredentials: true
-        }
-      );
-
-      setFiltered((prev) =>
-        prev.map((item) =>
-          item.productId === editId
-            ? {
-                ...item,
-                ...payload,
-                imageLink:
-                  res.data.imageLink || item.imageLink
-              }
-            : item
-        )
-      );
-
-      setEditId(null);
-      setEditData({});
-      setImageFile(null);
-    } catch (error) {
-      console.error("Update failed:", error);
+      const { data } = await axios.post(`${LINKS.API_BASE_URL}/api/shop/updateProduct`, formData, { withCredentials: true });
+      setFiltered(prev => prev.map(item => item.productId === payload.productId ? { ...item, ...payload, imageLink: data?.imageLink || item.imageLink } : item));
+      if (closeEditor) cancelEdit(true);
+      // Reload after edits because server search/category membership may have changed.
+      setRetry(value => value + 1);
+    } catch (err) {
       alert("Unable to update product. Please try again.");
     } finally {
-      setLoading(false);
+      savingRef.current = false;
+      setSaving(false);
     }
   };
-
-  const cancelEdit = () => {
+  const handleUpdate = () => persistProduct(editData, imageFile, true);
+  const cancelEdit = (force = false) => {
+    if (savingRef.current && force !== true) return;
     setEditId(null);
     setEditData({});
     setImageFile(null);
@@ -431,7 +353,7 @@ export default function ShopkeeperInventoryPro() {
       .map((row) =>
         row
           .map((value) =>
-            `"${String(value ?? "").replace(/"/g, '""')}"`
+            `"${String(value ?? "").replace(/^[\s]*[=+@-]/, match => "'" + match).replace(/"/g, '""')}"`
           )
           .join(",")
       )
@@ -446,9 +368,10 @@ export default function ShopkeeperInventoryPro() {
 
     link.href = url;
     link.download = "nearshop-inventory.csv";
+    document.body.appendChild(link);
     link.click();
-
-    URL.revokeObjectURL(url);
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   // ---------------------------------------
@@ -480,7 +403,7 @@ export default function ShopkeeperInventoryPro() {
       : item.isAvailable;
 
     const stockStatus =
-      stock === 0
+      stock <= 0
         ? "out"
         : stock <= 5
           ? "low"
@@ -493,9 +416,8 @@ export default function ShopkeeperInventoryPro() {
 
     return (
       <article
-        className={`product-card ${
-          stock === 0 ? "product-card-out" : ""
-        } ${isEditing ? "product-card-editing" : ""}`}
+        className={`product-card ${stock <= 0 ? "product-card-out" : ""
+          } ${isEditing ? "product-card-editing" : ""}`}
         key={item.productId}
       >
         {/* Card Header */}
@@ -520,9 +442,11 @@ export default function ShopkeeperInventoryPro() {
 
         <div className="product-card-image">
           <img
+            key={isEditing ? previewUrl || item.imageLink : item.imageLink}
+            loading="lazy"
             src={
               isEditing
-                ? editData.previewUrl || item.imageLink
+                ? previewUrl || item.imageLink
                 : item.imageLink
             }
             alt={item.name}
@@ -550,9 +474,8 @@ export default function ShopkeeperInventoryPro() {
 
           {!isEditing && (
             <span
-              className={`availability-badge ${
-                isAvailable ? "available" : "unavailable"
-              }`}
+              className={`availability-badge ${isAvailable ? "available" : "unavailable"
+                }`}
             >
               {isAvailable ? (
                 <>
@@ -576,6 +499,7 @@ export default function ShopkeeperInventoryPro() {
 
               {isEditing ? (
                 <input
+                  aria-label="Product name"
                   className="product-name-input"
                   value={editData.name || ""}
                   onChange={(event) =>
@@ -608,6 +532,7 @@ export default function ShopkeeperInventoryPro() {
                   <input
                     type="number"
                     min="0"
+                    step="0.01"
                     value={editData.price ?? ""}
                     onChange={(event) =>
                       handleChange("price", event.target.value)
@@ -633,6 +558,7 @@ export default function ShopkeeperInventoryPro() {
                   <input
                     type="number"
                     min="0"
+                    step="0.01"
                     value={editData.cost ?? ""}
                     onChange={(event) =>
                       handleChange("cost", event.target.value)
@@ -738,34 +664,12 @@ export default function ShopkeeperInventoryPro() {
               </small>
             </div>
 
-            {isEditing ? (<button
-              type="button"
-              className={`availability-toggle ${
-                isAvailable ? "active" : ""
-              }`}
-              onClick={() => {
-                if (isEditing) {
-                  handleChange(
-                    "isAvailable",
-                    !editData.isAvailable
-                  );
-                } else {
-                  toggleActive(item.productId);
-                }
-              }}
-              aria-label="Toggle product availability"
-            >
+            <button type="button" className={`availability-toggle ${isAvailable ? "active" : ""}`}
+              role="switch" aria-checked={Boolean(isAvailable)} aria-label="Product visibility"
+              disabled={saving || loading || (!isEditing && editId !== null)}
+              onClick={() => isEditing ? handleChange("isAvailable", !isAvailable) : persistProduct({ ...item, isAvailable: !isAvailable })}>
               <span />
-            </button>) :(<button
-              type="button"
-              className={`availability-toggle ${
-                isAvailable ? "active" : ""
-              }`}
-              
-              aria-label="Toggle product availability"
-            >
-              <span />
-            </button>) }
+            </button>
           </div>
         </div>
 
@@ -777,15 +681,16 @@ export default function ShopkeeperInventoryPro() {
               <button
                 className="card-action-button save-button"
                 onClick={handleUpdate}
-                disabled={loading}
+                disabled={loading || saving}
               >
                 <FaSave />
-                Save Changes
+                {saving ? "Saving…" : "Save Changes"}
               </button>
 
               <button
                 className="card-action-button cancel-button"
-                onClick={cancelEdit}
+                onClick={() => cancelEdit()}
+                disabled={saving}
               >
                 <FaTimes />
                 Cancel
@@ -795,6 +700,7 @@ export default function ShopkeeperInventoryPro() {
             <button
               className="card-action-button edit-button"
               onClick={() => handleEdit(item)}
+              disabled={loading || saving || editId !== null || search.trim() !== debouncedSearch}
             >
               <FaEdit />
               Edit Product
@@ -811,10 +717,8 @@ export default function ShopkeeperInventoryPro() {
 
   return (
     <>
-      {/* <ShopkeeperTopNav /> */}
 
       <main className="inventory-pro">
-        {/* {loading && <Loading />} */}
 
         {/* Header */}
 
@@ -839,7 +743,7 @@ export default function ShopkeeperInventoryPro() {
                 {selected.length} products selected
               </span>
 
-              <button onClick={bulkDelete}>
+              <button onClick={bulkDelete} disabled title="Backend delete endpoint required">
                 <FaTrash />
                 Delete
               </button>
@@ -854,7 +758,9 @@ export default function ShopkeeperInventoryPro() {
             <FaSearch />
 
             <input
+              aria-label="Search products"
               placeholder="Search products..."
+              disabled={editId !== null || saving}
               value={search}
               onChange={(event) =>
                 setSearch(event.target.value)
@@ -863,6 +769,8 @@ export default function ShopkeeperInventoryPro() {
           </div>
 
           <select
+            disabled={editId !== null || saving}
+            aria-label="Category"
             value={category}
             onChange={(event) =>
               setCategory(event.target.value)
@@ -878,6 +786,8 @@ export default function ShopkeeperInventoryPro() {
           </select>
 
           <select
+            disabled={editId !== null || saving}
+            aria-label="Stock filter"
             value={stockFilter}
             onChange={(event) =>
               setStockFilter(event.target.value)
@@ -889,6 +799,8 @@ export default function ShopkeeperInventoryPro() {
           </select>
 
           <select
+            disabled={editId !== null || saving}
+            aria-label="Sort products"
             value={sort}
             onChange={(event) =>
               setSort(event.target.value)
@@ -904,7 +816,14 @@ export default function ShopkeeperInventoryPro() {
             onClick={exportInventory}
           >
             <FaDownload />
-            Export
+            Export displayed
+          </button>
+          <button
+            className="export-button"
+            onClick={nativateToAddProduct}
+          >
+            <FaPlus></FaPlus>
+            Add Product
           </button>
         </section>
 
@@ -917,7 +836,7 @@ export default function ShopkeeperInventoryPro() {
             </div>
 
             <div>
-              <span>Total Products</span>
+              <span>Loaded Products</span>
               <strong>{filtered.length}</strong>
             </div>
           </div>
@@ -971,7 +890,7 @@ export default function ShopkeeperInventoryPro() {
               <strong>
                 {
                   filtered.filter(
-                    (item) => Number(item.stock) === 0
+                    (item) => Number(item.stock) <= 0
                   ).length
                 }
               </strong>
@@ -986,7 +905,7 @@ export default function ShopkeeperInventoryPro() {
             <h3>Your Products</h3>
 
             <p>
-              {displayedItems.length} products displayed
+              {displayedItems.length} products displayed · filters and sorting apply to loaded products
             </p>
           </div>
 
@@ -1010,14 +929,13 @@ export default function ShopkeeperInventoryPro() {
 
         <div
           className="product-card-container"
-          ref={containerRef}
         >
           {displayedItems.length > 0 ? (
             <div className="product-grid">
               {displayedItems.map(renderProductCard)}
             </div>
           ) : (
-            !loading && (
+            !loading && !error && !hasMore && (
               <div className="inventory-empty">
                 <div className="empty-icon">
                   <FaBoxOpen />
@@ -1032,6 +950,9 @@ export default function ShopkeeperInventoryPro() {
             )
           )}
 
+          {error && <div className="inventory-error" role="alert">{error} <button type="button" onClick={() => fetchAllInventoryData(pageRef.current + 1)}>Retry</button></div>}
+          <div ref={sentinelRef} className="inventory-sentinel" />
+          {hasMore && !loading && !error && <button className="inventory-more" disabled={saving || editId !== null} onClick={() => fetchAllInventoryData(pageRef.current + 1)}>Load more</button>}
           {loading && (
             <div className="inventory-loading">
               Loading products...
@@ -1041,6 +962,13 @@ export default function ShopkeeperInventoryPro() {
           {!hasMore && displayedItems.length > 0 && (
             <div className="inventory-end">
               You have reached the end of your inventory.
+              <button
+                className="export-button"
+                onClick={nativateToAddProduct}
+              >
+                <FaPlus></FaPlus>
+                Add More Product
+              </button>
             </div>
           )}
         </div>

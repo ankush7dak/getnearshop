@@ -1,4 +1,4 @@
-.product-card-container {
+.product-card-container-customer {
       display: grid;
     gap: 16px;
     padding: 16px;
@@ -25,7 +25,7 @@
 }
 
 @media (max-width: 1290px) {
-  .product-card-container {
+  .product-card-container-customer {
     grid-template-columns: repeat(4, 1fr); /* 2 items per row */      
               top: -25vh;
 
@@ -34,7 +34,7 @@
 }
 
 @media (max-width: 807px) {
-  .product-card-container {
+  .product-card-container-customer {
         grid-template-columns: repeat(3, 1fr); /* 2 items per row */
                 top: -25vh;
 
@@ -43,7 +43,7 @@
 }
 
 @media (max-width: 564px) {
-  .product-card-container {
+  .product-card-container-customer {
     grid-template-columns: repeat(2, 1fr); /* 2 items per row */
             top: -29vh;
 
@@ -53,7 +53,7 @@
 
 /* Tablet */
 @media (max-width: 768px) {
-  .product-card-container {
+  .product-card-container-customer {
     gap: 12px;
     padding: 12px;
   }
@@ -61,14 +61,14 @@
 
 /* Small phones */
 @media (max-width: 420px) {
-  .product-card-container {
+  .product-card-container-customer {
     gap: 8px;
     padding: 8px;
   }
 }
 
 @media (max-width: 420px) {
-  .product-card-container {
+  .product-card-container-customer {
     gap: 8px;
     padding: 8px;
   }

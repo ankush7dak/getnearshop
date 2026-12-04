@@ -854,3 +854,284 @@
 .nearshop-page .nearshop-error { flex-wrap: wrap; overflow-wrap: anywhere; }
 @media(max-width:650px) { .nearshop-page .shop-card-select { padding: 14px; } .nearshop-page .shop-heading-actions { width: 100%; } .nearshop-page .shop-heading-actions button { flex: 1 1 120px; white-space: normal; } .nearshop-page .shop-search-input, .nearshop-page .product-search-wrap input, .nearshop-page select { font-size: 16px; } .nearshop-page .cart-controls { gap: 5px; } }
 @media(prefers-reduced-motion:reduce) { .nearshop-page *, .nearshop-page *::before, .nearshop-page *::after { transition: none !important; animation: none !important; } }
+
+
+.nearshop-page .nsp-profile { background: #fff; border: 1px solid #e2e8e5; border-radius: 16px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 18px #153b2010; }
+.nearshop-page .nsp-profile-top { display: flex; align-items: center; gap: 14px; }
+.nearshop-page .nsp-profile-avatar { width: 76px; height: 76px; flex: 0 0 76px; border-radius: 14px; overflow: hidden; background: #e7f5eb; display: grid; place-items: center; color: #15803d; font-size: 32px; }
+.nearshop-page .nsp-profile-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.nearshop-page .nsp-profile-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.nearshop-page .nsp-profile-name h2 { margin: 0 0 4px; font-size: clamp(17px, 3vw, 24px); color: #17251d; }
+.nearshop-page .nsp-profile-name p { margin: 0 0 6px; color: #64748b; font-size: 13px; }
+.nearshop-page .nsp-call { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 52px; padding: 12px; border: 0; border-radius: 12px; background: #15803d; color: #fff; text-decoration: none; font-size: 12px; font-weight: 600; flex-shrink: 0; }
+.nearshop-page .nsp-call svg { font-size: 20px; }
+.nearshop-page .nsp-call:hover:not(:disabled) { background: #166534; color: #fff; }
+.nearshop-page .nsp-call:disabled { background: #e5e7eb; color: #64748b; cursor: not-allowed; }
+.nearshop-page .nsp-call:focus-visible { outline: 3px solid #4ade80; outline-offset: 3px; }
+.nearshop-page .nsp-status { display: inline-block; width: fit-content; border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 600; }
+.nearshop-page .nsp-status.is-open { background: #dcfce7; color: #166534; }
+.nearshop-page .nsp-status.is-closed { background: #fee2e2; color: #991b1b; }
+.nearshop-page .nsp-profile-details { display: grid; gap: 9px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #e5e7eb; }
+.nearshop-page .nsp-profile-details p { display: flex; align-items: flex-start; gap: 10px; margin: 0; font-size: 13px; color: #475569; overflow-wrap: anywhere; }
+.nearshop-page .nsp-profile-details svg { flex-shrink: 0; color: #15803d; margin-top: 2px; }
+.nearshop-page .nsp-profile-description { color: #475569; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.nearshop-page .nsp-profile-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.nearshop-page .nsp-profile-actions button { flex: 1 1 140px; min-height: 44px; justify-content: center; }
+.nearshop-page .nsp-product-category { color: #15803d; font-size: 11px; overflow-wrap: anywhere; }
+.nearshop-page .nsp-product-weight { color: #64748b; font-size: 12px; margin: 4px 0; }
+.nearshop-page .nsp-low-stock { color: #9a3412; font-size: 11px; margin: 5px 0; }
+.nearshop-page .cart-controls button:disabled { opacity: .55; cursor: not-allowed; }
+@media (max-width: 480px) { .nearshop-page .nsp-profile { padding: 12px; } .nearshop-page .nsp-profile-top { gap: 9px; } .nearshop-page .nsp-profile-avatar { width: 54px; height: 54px; flex-basis: 54px; font-size: 24px; } .nearshop-page .nsp-call { padding: 8px; font-size: 11px; } .nearshop-page .nsp-profile-name h2 { font-size: 16px; } }
+/* ==============================
+   SHOP PROFILE HEADER
+================================= */
+
+.nsp-profile-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.nsp-profile-avatar {
+  flex-shrink: 0;
+}
+
+.nsp-profile-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.nsp-profile-name h2 {
+  overflow-wrap: anywhere;
+}
+
+/* ==============================
+   SMALL SHOP QR
+================================= */
+
+.nsp-shop-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 3px;
+  padding: 5px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.nsp-shop-qr:hover {
+  border-color: #16a34a;
+  box-shadow: 0 3px 12px rgba(22, 163, 74, 0.12);
+  transform: translateY(-2px);
+}
+
+.nsp-shop-qr svg {
+  display: block;
+}
+
+.nsp-shop-qr span {
+  font-size: 10px;
+  font-weight: 600;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+/* ==============================
+   QR MODAL OVERLAY
+================================= */
+
+.nsp-qr-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(5px);
+  overflow-y: auto;
+}
+
+.nsp-qr-modal {
+  position: relative;
+  width: 100%;
+  max-width: 360px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  background: #ffffff;
+  padding: 30px 20px 22px;
+  border-radius: 24px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  animation: nspQrAppear 0.25s ease;
+}
+
+@keyframes nspQrAppear {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* CLOSE BUTTON */
+
+.nsp-qr-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 24px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+/* QR BRAND */
+
+.nsp-qr-brand {
+  display: inline-block;
+  color: #16a34a;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+}
+
+.nsp-qr-modal h2 {
+  font-size: 22px;
+  color: #0f172a;
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+
+.nsp-qr-modal p {
+  font-size: 13px;
+  color: #64748b;
+  margin: 6px 0;
+}
+
+/* LARGE QR CODE */
+
+.nsp-qr-large {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  margin: 20px auto 12px;
+  padding: 8px;
+  background: #ffffff;
+  border: 2px solid #dcfce7;
+  border-radius: 18px;
+  box-sizing: border-box;
+}
+
+.nsp-qr-large svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.nsp-qr-shop-id {
+  display: inline-block;
+  padding: 6px 14px;
+  background: #f0fdf4;
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 20px;
+}
+
+.nsp-qr-modal .nsp-qr-instruction {
+  margin: 16px 0;
+  line-height: 1.6;
+}
+
+.nsp-qr-done {
+  width: 100%;
+  padding: 12px;
+  background: #16a34a;
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nsp-qr-done:hover {
+  background: #15803d;
+}
+
+.nsp-shop-qr:focus-visible,
+.nsp-qr-close:focus-visible,
+.nsp-qr-done:focus-visible {
+  outline: 3px solid #86efac;
+  outline-offset: 3px;
+}
+
+/* ==============================
+   MOBILE RESPONSIVE
+================================= */
+
+@media (max-width: 600px) {
+
+  .nsp-profile-top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .nsp-profile-name h2 {
+    font-size: 16px;
+  }
+
+  .nsp-profile-top .nsp-call {
+    grid-column: 1 / -1;
+    width: 100%;
+    box-sizing: border-box;
+    justify-content: center;
+  }
+
+  .nsp-shop-qr svg {
+    width: 58px;
+    height: 58px;
+  }
+
+  .nsp-shop-qr span {
+    font-size: 9px;
+  }
+
+  .nsp-qr-modal {
+    border-radius: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nsp-qr-modal {
+    animation: none;
+  }
+
+  .nsp-shop-qr {
+    transition: none;
+  }
+}

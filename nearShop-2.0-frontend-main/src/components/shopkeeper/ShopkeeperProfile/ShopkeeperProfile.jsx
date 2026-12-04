@@ -923,7 +923,7 @@ export default function ShopkeeperProfile() {
       const fetchedProfile = {
         ownerName: userDTO.name || "",
         email: userDTO.email || "",
-        phone: userDTO.mobile || "",
+        phone: shopDTO.mobile || "",
         logoUrl : res.data.logoUrl,
         shopName: shopDTO.shopName || "",
         shopCategory: shopDTO.categoryName || "",
@@ -1007,6 +1007,7 @@ setImageUrl(newLogoUrl);
 
   // Generic input handler
   const handleChange = (e) => {
+    
     const { name, value, type, checked } = e.target;
 
     setProfile((prev) => ({
@@ -1159,6 +1160,11 @@ setImageUrl(newLogoUrl);
         "shopDTO.isActive",
         String(profile.isActive)
       );
+       formData.append(
+        "shopDTO.mobile",
+        String(profile.phone)
+      );
+
 
       // Shop logo - only append when a new image is selected
       if (imageFile) {
@@ -1515,6 +1521,17 @@ setImageUrl(newLogoUrl);
               <input
                 value={profile.shopId}
                 disabled
+              />
+            </div>
+
+            <div className="form-group">
+              <label>Shop mobile no</label>
+              <input
+                name="phone"
+                type="tel"
+                value={profile.phone}
+                onChange={handleChange}
+                disabled={disabled}
               />
             </div>
 

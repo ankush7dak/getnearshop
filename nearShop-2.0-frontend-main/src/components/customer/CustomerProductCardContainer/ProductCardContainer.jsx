@@ -58,7 +58,7 @@ const ProductCardContainer = ({data}) => {
 
   return (
     <div className="card-container">
-      {data && <div className="product-card-container">
+      {data && <div className="product-card-container-customer">
         {products.map(product => (
           <ProductCard key={product.id} product={product} />
         ))}

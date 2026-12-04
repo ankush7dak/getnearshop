@@ -17,7 +17,9 @@ export default function NearShopNavBar() {
        
       </div>
     </header>
-    <Outlet></Outlet>
+    <div className="outlet-container">
+      <Outlet></Outlet>
+    </div>
     </>
   );
 }
