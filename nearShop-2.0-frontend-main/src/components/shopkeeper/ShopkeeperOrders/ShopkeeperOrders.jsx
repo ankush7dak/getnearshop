@@ -1,6 +1,6 @@
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
+
 import {
   FaSearch,
   FaCheck,
@@ -14,7 +14,10 @@ import {
 import "./ShopkeeperOrders.css";
 import { LINKS } from "../../../constants/LinksUtility";
 
-const API = `${LINKS.API_BASE_URL}/api/shop/orders`;
+const BASE_API = `${LINKS.API_BASE_URL}/api/shop`;
+const API = `${BASE_API}/orders`;
+
+const PAGE_SIZE = 10;
 
 const STATUS_TABS = [
   "ALL",
@@ -27,14 +30,16 @@ const STATUS_TABS = [
 ];
 
 const STATUS_LABELS = {
+  ALL: "All",
   PLACED: "New",
   CONFIRMED: "Accepted",
   PROCESSING: "Preparing",
-  READY: "You can pickup now",
+  READY_FOR_PICKUP: "Ready for pickup",
   DELIVERED: "Delivered",
   CANCELLED: "Cancelled",
 };
 
+// Date formatter
 const formatDate = (date) => {
   if (!date) return "Date unavailable";
 
@@ -53,14 +58,40 @@ const formatDate = (date) => {
   });
 };
 
-// Generate customer initials when profile image is unavailable
-const getInitials = (name, userId) => {
-  if (!name || !name.trim()) {
-    return String(userId || "C").slice(0, 2).toUpperCase();
+// Currency formatter
+const formatAmount = (amount) => {
+  const value = Number(amount ?? 0);
+
+  return `₹${(Number.isFinite(value) ? value : 0)
+    .toLocaleString("en-IN", {
+      maximumFractionDigits: 2,
+    })}`;
+};
+
+const getItems = (order) =>
+  Array.isArray(order?.items) ? order.items : [];
+
+const getErrorMessage = (error, fallback) => {
+  const data = error?.response?.data;
+
+  if (typeof data === "string" && data.trim()) {
+    return data;
   }
 
-  return name
-    .trim()
+  return data?.message || fallback;
+};
+
+// Customer initials
+const getInitials = (name, userId) => {
+  const value = String(name ?? "").trim();
+
+  if (!value) {
+    return String(userId ?? "C")
+      .slice(0, 2)
+      .toUpperCase();
+  }
+
+  return value
     .split(/\s+/)
     .slice(0, 2)
     .map((word) => word.charAt(0))
@@ -68,19 +99,32 @@ const getInitials = (name, userId) => {
     .toUpperCase();
 };
 
-// Reusable customer avatar
+// Remove duplicate orders
+const mergeOrders = (previous, incoming) => {
+  const uniqueOrders = new Map();
+
+  [...previous, ...incoming].forEach((order) => {
+    if (order?.orderId != null) {
+      uniqueOrders.set(String(order.orderId), order);
+    }
+  });
+
+  return Array.from(uniqueOrders.values());
+};
+
+// Customer profile image
 function CustomerAvatar({
   imageUrl,
   name,
   userId,
   className = "",
 }) {
-  const [imageError, setImageError] = useState(false);
+  const [failedUrl, setFailedUrl] = useState(null);
 
   const showImage =
     typeof imageUrl === "string" &&
     imageUrl.trim().length > 0 &&
-    !imageError;
+    failedUrl !== imageUrl;
 
   return (
     <div className={`customer-avatar ${className}`}>
@@ -89,7 +133,7 @@ function CustomerAvatar({
           src={imageUrl}
           alt={name || "Customer"}
           loading="lazy"
-          onError={() => setImageError(true)}
+          onError={() => setFailedUrl(imageUrl)}
         />
       ) : (
         <span>{getInitials(name, userId)}</span>
@@ -98,151 +142,456 @@ function CustomerAvatar({
   );
 }
 
+// Reusable status badge
+function OrderStatus({ status }) {
+  const value = status || "UNKNOWN";
+
+  return (
+    <span
+      className={`order-status status-${value.toLowerCase()}`}
+    >
+      {STATUS_LABELS[value] || value.replaceAll("_", " ")}
+    </span>
+  );
+}
+
 export default function ShopkeeperOrders() {
   const [orders, setOrders] = useState([]);
+
   const [activeTab, setActiveTab] = useState("ALL");
+
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] =
+    useState("");
+
   const [selectedOrder, setSelectedOrder] = useState(null);
 
+  // Loading states
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [actionLoading, setActionLoading] = useState(null);
+
+  // Pagination states
+  const [page, setPage] = useState(-1);
+  const [hasMore, setHasMore] = useState(true);
+  const [totalElements, setTotalElements] = useState(null);
+
+  // Error states
   const [error, setError] = useState("");
+  const [paginationError, setPaginationError] =
+    useState("");
   const [success, setSuccess] = useState("");
 
-  // Pagination
-  const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
+  // References
+  const sentinelRef = useRef(null);
+  const controllerRef = useRef(null);
+  const requestIdRef = useRef(0);
 
-  const observerRef = useRef(null);
-  const loadingMoreRef = useRef(false);
+  const pageRef = useRef(-1);
+  const hasMoreRef = useRef(true);
+  const requestLoadingRef = useRef(false);
+  const actionLockRef = useRef(false);
 
-  // Fetch orders
+  const filtersRef = useRef({
+    status: "ALL",
+    search: "",
+  });
+
+  // ================================
+  // DEBOUNCED SEARCH
+  // ================================
+
+  useEffect(() => {
+    const timeout = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 400);
+
+    return () => clearTimeout(timeout);
+  }, [search]);
+
+  // ================================
+  // FETCH ORDERS FROM BACKEND
+  // ================================
+
   const fetchOrders = useCallback(
-    async (pageNumber = 0, reset = false) => {
-      if (pageNumber === 0) {
-        if (reset) {
-          setRefreshing(true);
-        } else {
-          setLoading(true);
-        }
-      } else {
-        if (loadingMoreRef.current || !hasMore) return;
+    async (pageNumber = 0, mode = "initial") => {
+      const isFirstPage = pageNumber === 0;
 
-        loadingMoreRef.current = true;
-        setLoadingMore(true);
+      // Prevent duplicate pagination requests
+      if (
+        !isFirstPage &&
+        (
+          requestLoadingRef.current ||
+          !hasMoreRef.current ||
+          pageNumber !== pageRef.current + 1
+        )
+      ) {
+        return;
       }
 
+      // Cancel the previous request when resetting
+      if (isFirstPage) {
+        controllerRef.current?.abort();
+      }
+
+      const controller = new AbortController();
+
+      controllerRef.current = controller;
+
+      const requestId = ++requestIdRef.current;
+
+      requestLoadingRef.current = true;
+
+      const currentFilters = {
+        ...filtersRef.current,
+      };
+
       setError("");
+      setPaginationError("");
+
+      if (isFirstPage) {
+        setLoading(mode !== "refresh");
+        setRefreshing(mode === "refresh");
+        setLoadingMore(false);
+      } else {
+        setLoadingMore(true);
+      }
 
       try {
         const response = await axios.get(API, {
           withCredentials: true,
+          signal: controller.signal,
+
           params: {
             page: pageNumber,
-            size: 8,
+            size: PAGE_SIZE,
+            status: currentFilters.status,
+            search: currentFilters.search,
           },
         });
 
+        // Ignore outdated responses
+        if (
+          controller.signal.aborted ||
+          requestId !== requestIdRef.current
+        ) {
+          return;
+        }
+
         const data = response.data;
 
-        // Supports Spring Page response and plain array
-        const newOrders = Array.isArray(data)
+        // Supports Spring Boot Page / Slice,
+        // custom DTO and plain array responses
+        const incomingOrders = Array.isArray(data)
           ? data
-          : data?.content || [];
+          : data?.content ??
+          data?.orders ??
+          data?.orderDTOList;
 
-        setOrders((prev) =>
-          reset || pageNumber === 0
-            ? newOrders
-            : [...prev, ...newOrders]
+        if (!Array.isArray(incomingOrders)) {
+          throw new Error("Invalid order response.");
+        }
+
+        // Determine whether another page exists
+        let nextPageAvailable;
+
+        if (typeof data?.last === "boolean") {
+          nextPageAvailable = !data.last;
+        } else if (
+          typeof data?.isLastPage === "boolean"
+        ) {
+          nextPageAvailable = !data.isLastPage;
+        } else if (
+          typeof data?.hasNext === "boolean"
+        ) {
+          nextPageAvailable = data.hasNext;
+        } else if (
+          typeof data?.totalPages === "number"
+        ) {
+          nextPageAvailable =
+            pageNumber + 1 < data.totalPages;
+        } else {
+          nextPageAvailable =
+            incomingOrders.length === PAGE_SIZE;
+        }
+
+        // Empty page must terminate pagination
+        if (incomingOrders.length === 0) {
+          nextPageAvailable = false;
+        }
+
+        setOrders((previous) =>
+          mergeOrders(
+            isFirstPage ? [] : previous,
+            incomingOrders
+          )
         );
+
+        pageRef.current = pageNumber;
+        hasMoreRef.current = nextPageAvailable;
 
         setPage(pageNumber);
+        setHasMore(nextPageAvailable);
 
-        setHasMore(
-          Array.isArray(data)
-            ? newOrders.length === 8
-            : data?.last === false
+        setTotalElements(
+          typeof data?.totalElements === "number"
+            ? data.totalElements
+            : null
         );
+
       } catch (err) {
-        setError(
-          err.response?.data?.message ||
-            "Unable to load orders. Please check your login and backend."
+        if (
+          controller.signal.aborted ||
+          axios.isCancel(err) ||
+          requestId !== requestIdRef.current
+        ) {
+          return;
+        }
+
+        const message = getErrorMessage(
+          err,
+          "Unable to load orders. Please try again."
         );
+
+        if (isFirstPage) {
+          setError(message);
+          hasMoreRef.current = false;
+          setHasMore(false);
+        } else {
+          setPaginationError(message);
+        }
+
       } finally {
-        setLoading(false);
-        setRefreshing(false);
-        setLoadingMore(false);
-        loadingMoreRef.current = false;
+        // Older requests must not change loading states
+        if (requestId === requestIdRef.current) {
+          requestLoadingRef.current = false;
+
+          setLoading(false);
+          setRefreshing(false);
+          setLoadingMore(false);
+        }
       }
     },
-    [hasMore]
+    []
   );
 
-  useEffect(() => {
-    fetchOrders(0, true);
-  }, [fetchOrders]);
+  // ================================
+  // RESET PAGINATION
+  // ================================
 
-  // Infinite scrolling
-  const lastOrderRef = useCallback(
-    (node) => {
-      if (loading) return;
+  const resetPagination = useCallback(() => {
+    pageRef.current = -1;
+    hasMoreRef.current = true;
 
-      observerRef.current?.disconnect();
-
-      if (!node) return;
-
-      observerRef.current = new IntersectionObserver(
-        (entries) => {
-          if (
-            entries[0].isIntersecting &&
-            hasMore &&
-            !loadingMoreRef.current
-          ) {
-            fetchOrders(page + 1);
-          }
-        },
-        {
-          threshold: 0.1,
-        }
-      );
-
-      observerRef.current.observe(node);
-    },
-    [loading, hasMore, page, fetchOrders]
-  );
-
-  useEffect(() => {
-    return () => {
-      observerRef.current?.disconnect();
-    };
+    setPage(-1);
+    setHasMore(true);
+    setTotalElements(null);
+    setPaginationError("");
   }, []);
 
-  // Accept / Reject / Update order status
-  const performAction = async (order, action, status = null) => {
+  // ================================
+  // STATUS / SEARCH CHANGED
+  // ================================
+
+  useEffect(() => {
+    filtersRef.current = {
+      status: activeTab,
+      search: debouncedSearch,
+    };
+
+    resetPagination();
+
+    setOrders([]);
+    setSuccess("");
+
+    fetchOrders(0, "initial");
+
+    return () => {
+      requestIdRef.current += 1;
+
+      controllerRef.current?.abort();
+
+      requestLoadingRef.current = false;
+    };
+
+  }, [
+    activeTab,
+    debouncedSearch,
+    fetchOrders,
+    resetPagination,
+  ]);
+
+  // ================================
+  // REFRESH ORDERS
+  // ================================
+
+  const refreshOrders = useCallback(() => {
+    resetPagination();
+
+    return fetchOrders(0, "refresh");
+  }, [fetchOrders, resetPagination]);
+
+  // ================================
+  // LOAD NEXT PAGE
+  // ================================
+
+  const loadNextPage = useCallback(() => {
+    if (
+      requestLoadingRef.current ||
+      !hasMoreRef.current ||
+      pageRef.current < 0
+    ) {
+      return;
+    }
+
+    fetchOrders(pageRef.current + 1, "more");
+  }, [fetchOrders]);
+
+  // ================================
+  // INFINITE SCROLL
+  // ================================
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+
+    if (
+      !sentinel ||
+      loading ||
+      refreshing ||
+      loadingMore ||
+      actionLoading ||
+      paginationError ||
+      !hasMore ||
+      page < 0
+    ) {
+      return;
+    }
+
+    if (!("IntersectionObserver" in window)) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          loadNextPage();
+        }
+      },
+      {
+        root: null,
+        rootMargin: "250px 0px",
+        threshold: 0,
+      }
+    );
+
+    observer.observe(sentinel);
+
+    return () => observer.disconnect();
+
+  }, [
+    page,
+    hasMore,
+    loading,
+    refreshing,
+    loadingMore,
+    actionLoading,
+    paginationError,
+    loadNextPage,
+  ]);
+
+  // ================================
+  // MODAL MANAGEMENT
+  // ================================
+
+  const isModalOpen = Boolean(selectedOrder);
+
+  useEffect(() => {
+    if (!isModalOpen) return;
+
+    const previousOverflow =
+      document.body.style.overflow;
+
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setSelectedOrder(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow =
+        previousOverflow;
+
+      window.removeEventListener(
+        "keydown",
+        handleKeyDown
+      );
+    };
+
+  }, [isModalOpen]);
+
+  // ================================
+  // ACCEPT / REJECT / UPDATE STATUS
+  // ================================
+
+  const performAction = async (
+    order,
+    action,
+    status = null
+  ) => {
+    if (
+      actionLockRef.current ||
+      order?.orderId == null
+    ) {
+      return;
+    }
+
+    if (!["accept", "reject", "status"].includes(action)) {
+      return;
+    }
+
+    if (
+      action === "status" &&
+      !STATUS_TABS.includes(status)
+    ) {
+      return;
+    }
+
     const orderId = order.orderId;
 
-    setActionLoading(`${orderId}-${action}`);
+    const actionKey =
+      `${orderId}-${action}-${status ?? ""}`;
+
+    actionLockRef.current = true;
+
+    setActionLoading(actionKey);
     setError("");
     setSuccess("");
 
     try {
+      let response;
+
       if (action === "accept") {
-        await axios.post(
-          `${LINKS.API_BASE_URL}/api/shop/${orderId}/accept`,
+        response = await axios.post(
+          `${BASE_API}/${orderId}/accept`,
           {},
           { withCredentials: true }
         );
+
       } else if (action === "reject") {
-        await axios.post(
-          `${LINKS.API_BASE_URL}/api/shop/${orderId}/reject`,
+        response = await axios.post(
+          `${BASE_API}/${orderId}/reject`,
           {},
           { withCredentials: true }
         );
-      } else if (action === "status") {
-        await axios.post(
-          `${LINKS.API_BASE_URL}/api/shop/${orderId}/status`,
+
+      } else {
+        response = await axios.post(
+          `${BASE_API}/${orderId}/status`,
           {},
           {
             withCredentials: true,
@@ -251,7 +600,13 @@ export default function ShopkeeperOrders() {
         );
       }
 
-      setSuccess(`Order #${orderId} updated successfully.`);
+      // Handle application-level failures, if returned
+      if (
+        response.data === false ||
+        response.data?.success === false
+      ) {
+        throw new Error("Order update failed.");
+      }
 
       const updatedStatus =
         action === "accept"
@@ -260,88 +615,122 @@ export default function ShopkeeperOrders() {
             ? "CANCELLED"
             : status;
 
-      setOrders((prev) =>
-        prev.map((item) =>
-          item.orderId === orderId
-            ? { ...item, orderStatus: updatedStatus }
-            : item
+      const updateOrder = (item) => ({
+        ...item,
+        orderStatus: updatedStatus,
+      });
+
+      // Cancel any running list fetch before updating
+      requestIdRef.current += 1;
+      controllerRef.current?.abort();
+
+      requestLoadingRef.current = false;
+
+      const currentStatus =
+        filtersRef.current.status;
+
+      setOrders((previous) =>
+        previous
+          .map((item) =>
+            String(item.orderId) === String(orderId)
+              ? updateOrder(item)
+              : item
+          )
+          .filter(
+            (item) =>
+              currentStatus === "ALL" ||
+              item.orderStatus === currentStatus
+          )
+      );
+
+      // Update the currently opened modal
+      setSelectedOrder((previous) => {
+        if (
+          previous &&
+          String(previous.orderId) === String(orderId)
+        ) {
+          return updateOrder(previous);
+        }
+
+        return previous;
+      });
+
+      setSuccess(
+        `Order #${orderId} updated successfully.`
+      );
+
+      // Reload page zero because the order may have
+      // moved into another status category.
+      await refreshOrders();
+
+    } catch (err) {
+      setError(
+        getErrorMessage(
+          err,
+          `Failed to update order #${orderId}.`
         )
       );
 
-      if (selectedOrder?.orderId === orderId) {
-        setSelectedOrder((prev) => ({
-          ...prev,
-          orderStatus: updatedStatus,
-        }));
-      }
-
-      // Refresh first page after action
-      await fetchOrders(0, true);
-    } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          `Failed to update order #${orderId}. Please try again.`
-      );
     } finally {
+      actionLockRef.current = false;
       setActionLoading(null);
     }
   };
 
-  // Search and filter
-  const filteredOrders = orders.filter((order) => {
-    const status = order.orderStatus || "";
+  // ================================
+  // ORDER ACTION BUTTONS
+  // ================================
 
-    const matchesStatus =
-      activeTab === "ALL" || status === activeTab;
-
-    const customer = String(
-      order.customerName ?? order.userId ?? ""
-    );
-
-    const orderId = String(order.orderId ?? "");
-
-    const matchesSearch =
-      orderId.toLowerCase().includes(search.toLowerCase()) ||
-      customer.toLowerCase().includes(search.toLowerCase());
-
-    return matchesStatus && matchesSearch;
-  });
-
-  // Action buttons
-  const renderActions = (order) => {
+  const renderActions = (order, inModal = false) => {
     const status = order.orderStatus;
-    const busy = actionLoading?.startsWith(`${order.orderId}-`);
+
+    const disabled = Boolean(actionLoading);
+
+    const isBusy = (action, nextStatus = "") =>
+      actionLoading ===
+      `${order.orderId}-${action}-${nextStatus}`;
 
     return (
       <div className="order-actions">
-        <button
-          className="order-btn view"
-          onClick={() => setSelectedOrder(order)}
-          disabled={busy}
-        >
-          <FaEye /> View
-        </button>
+
+        {!inModal && (
+          <button
+            type="button"
+            className="order-btn view"
+            onClick={() => setSelectedOrder(order)}
+          >
+            <FaEye /> View
+          </button>
+        )}
 
         {status === "PLACED" && (
           <>
             <button
+              type="button"
               className="order-btn accept"
-              onClick={() => performAction(order, "accept")}
-              disabled={busy}
+              disabled={disabled}
+              onClick={() =>
+                performAction(order, "accept")
+              }
             >
               <FaCheck />
-              {actionLoading === `${order.orderId}-accept`
+
+              {isBusy("accept")
                 ? "Accepting..."
                 : "Accept"}
             </button>
 
             <button
+              type="button"
               className="order-btn reject"
-              onClick={() => performAction(order, "reject")}
-              disabled={busy}
+              disabled={disabled}
+              onClick={() =>
+                performAction(order, "reject")
+              }
             >
               <FaTimes />
-              {actionLoading === `${order.orderId}-reject`
+
+              {isBusy("reject")
                 ? "Rejecting..."
                 : "Reject"}
             </button>
@@ -350,451 +739,700 @@ export default function ShopkeeperOrders() {
 
         {status === "CONFIRMED" && (
           <button
+            type="button"
             className="order-btn prepare"
+            disabled={disabled}
             onClick={() =>
-              performAction(order, "status", "PROCESSING")
+              performAction(
+                order,
+                "status",
+                "PROCESSING"
+              )
             }
-            disabled={busy}
           >
-            <FaBoxOpen /> Start preparing
+            <FaBoxOpen />
+
+            {isBusy("status", "PROCESSING")
+              ? "Updating..."
+              : "Start preparing"}
           </button>
         )}
 
         {status === "PROCESSING" && (
           <>
             <button
+              type="button"
               className="order-btn delivery"
+              disabled={disabled}
               onClick={() =>
-                performAction(order, "status", "READY_FOR_PICKUP")
+                performAction(
+                  order,
+                  "status",
+                  "READY_FOR_PICKUP"
+                )
               }
-              disabled={busy}
             >
-              <FaTruck />Ready for pickup
+              <FaBoxOpen />
+
+              {isBusy("status", "READY_FOR_PICKUP")
+                ? "Updating..."
+                : "Ready for pickup"}
             </button>
 
             <button
+              type="button"
               className="order-btn complete"
+              disabled={disabled}
               onClick={() =>
-                performAction(order, "status", "DELIVERED")
+                performAction(
+                  order,
+                  "status",
+                  "DELIVERED"
+                )
               }
-              disabled={busy}
             >
-              <FaCheck /> Mark delivered
+              <FaTruck />
+
+              {isBusy("status", "DELIVERED")
+                ? "Updating..."
+                : "Mark delivered"}
             </button>
           </>
         )}
 
         {status === "READY_FOR_PICKUP" && (
           <button
+            type="button"
             className="order-btn complete"
+            disabled={disabled}
             onClick={() =>
-              performAction(order, "status", "DELIVERED")
+              performAction(
+                order,
+                "status",
+                "DELIVERED"
+              )
             }
-            disabled={busy}
           >
-            <FaBoxOpen /> Complete delivery
+            <FaCheck />
+
+            {isBusy("status", "DELIVERED")
+              ? "Updating..."
+              : "Complete order"}
           </button>
         )}
+
       </div>
     );
   };
 
+  // ================================
+  // JSX
+  // ================================
+
   return (
-    <>
-      <main className="orders-page">
-        {/* Page heading */}
-        <div className="orders-heading">
-          <div>
-            <h2>Orders Management</h2>
-            <p>Manage customer orders from your shop.</p>
-          </div>
+    <main className="orders-page">
+
+      {/* Page heading */}
+      <div className="orders-heading">
+        <div>
+          <h2>Orders Management</h2>
+          <p>Manage customer orders from your shop.</p>
+        </div>
+
+        <button
+          type="button"
+          className="refresh-orders"
+          onClick={refreshOrders}
+          disabled={
+            loading ||
+            refreshing ||
+            Boolean(actionLoading)
+          }
+        >
+          <FaSyncAlt
+            className={refreshing ? "spin" : ""}
+          />
+
+          {refreshing ? "Refreshing..." : "Refresh"}
+        </button>
+      </div>
+
+      {/* Error message */}
+      {error && (
+        <div
+          className="orders-alert error-alert"
+          role="alert"
+        >
+          <span>{error}</span>
 
           <button
+            type="button"
+            onClick={() => setError("")}
+            aria-label="Dismiss error"
+          >
+            <FaTimes />
+          </button>
+        </div>
+      )}
+
+      {/* Success message */}
+      {success && (
+        <div
+          className="orders-alert success-alert"
+          role="status"
+        >
+          <span>{success}</span>
+
+          <button
+            type="button"
+            onClick={() => setSuccess("")}
+            aria-label="Dismiss success"
+          >
+            <FaTimes />
+          </button>
+        </div>
+      )}
+
+      {/* Search and status tabs */}
+      <section className="orders-toolbar">
+
+        <div className="orders-search">
+          <FaSearch />
+
+          <input
+            type="search"
+            placeholder="Search order ID, customer..."
+            aria-label="Search orders"
+            value={search}
+            onChange={(event) =>
+              setSearch(event.target.value)
+            }
+          />
+
+          {search && (
+            <button
+              type="button"
+              className="orders-search-clear"
+              onClick={() => setSearch("")}
+              aria-label="Clear search"
+            >
+              <FaTimes />
+            </button>
+          )}
+        </div>
+
+        <div className="status-tabs">
+          {STATUS_TABS.map((tab) => (
+            <button
+              type="button"
+              key={tab}
+              className={
+                activeTab === tab ? "active" : ""
+              }
+              aria-pressed={activeTab === tab}
+              onClick={() => setActiveTab(tab)}
+            >
+              {STATUS_LABELS[tab]}
+            </button>
+          ))}
+        </div>
+
+      </section>
+
+      {/* Order summary */}
+      {!loading && (
+        <div className="orders-summary">
+
+          <span className="orders-current-status">
+            {STATUS_LABELS[activeTab]} orders
+          </span>
+
+          <span>
+            {totalElements !== null
+              ? `Showing ${orders.length} of ${totalElements} orders`
+              : `${orders.length} orders loaded`}
+          </span>
+
+        </div>
+      )}
+
+      {/* Initial loading state */}
+      {loading ? (
+        <div className="orders-state">
+          <div className="orders-spinner" />
+
+          <p>Loading your orders...</p>
+        </div>
+
+      ) : orders.length === 0 ? (
+
+        <div className="orders-state empty-orders">
+          <FaBoxOpen />
+
+          <h3>
+            {error
+              ? "Unable to load orders"
+              : "No orders found"}
+          </h3>
+
+          <p>
+            {error
+              ? "Please refresh and try again."
+              : debouncedSearch
+                ? "No orders match your search."
+                : `No ${activeTab === "ALL"
+                  ? ""
+                  : STATUS_LABELS[activeTab].toLowerCase()
+                } orders available.`}
+          </p>
+
+          <button
+            type="button"
             className="refresh-orders"
-            onClick={() => fetchOrders(0, true)}
+            onClick={refreshOrders}
             disabled={refreshing}
           >
-            <FaSyncAlt className={refreshing ? "spin" : ""} />
-            {refreshing ? "Refreshing..." : "Refresh"}
+            <FaSyncAlt /> Refresh orders
           </button>
         </div>
 
-        {/* Error message */}
-        {error && (
-          <div className="orders-alert error-alert">
-            <span>{error}</span>
-            <button
-              onClick={() => setError("")}
-              aria-label="Dismiss error"
-            >
-              <FaTimes />
-            </button>
-          </div>
-        )}
+      ) : (
 
-        {/* Success message */}
-        {success && (
-          <div className="orders-alert success-alert">
-            <span>{success}</span>
-            <button
-              onClick={() => setSuccess("")}
-              aria-label="Dismiss success message"
-            >
-              <FaTimes />
-            </button>
-          </div>
-        )}
+        /* Order cards */
+        <section className="orders-grid">
 
-        {/* Search and filters */}
-        <section className="orders-toolbar">
-          <div className="orders-search">
-            <FaSearch />
-            <input
-              type="search"
-              placeholder="Search by order ID or customer ID..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </div>
+          {orders.map((order) => {
+            const items = getItems(order);
 
-          <div className="status-tabs">
-            {STATUS_TABS.map((tab) => (
-              <button
-                key={tab}
-                className={activeTab === tab ? "active" : ""}
-                onClick={() => setActiveTab(tab)}
+            return (
+              <article
+                className="order-card"
+                key={order.orderId}
               >
-                {tab === "ALL"
-                  ? "All"
-                  : STATUS_LABELS[tab] || tab.replaceAll("_", " ")}
-              </button>
-            ))}
-          </div>
-        </section>
 
-        {/* Orders count */}
-        {!loading && (
-          <div className="orders-summary">
-            <span>
-              {filteredOrders.length}{" "}
-              {filteredOrders.length === 1 ? "order" : "orders"} found
-            </span>
-          </div>
-        )}
-
-        {/* Loading */}
-        {loading ? (
-          <div className="orders-state">
-            <div className="orders-spinner" />
-            <p>Loading your orders...</p>
-          </div>
-        ) : filteredOrders.length === 0 ? (
-          <div className="orders-state empty-orders">
-            <FaBoxOpen />
-            <h3>No orders found</h3>
-            <p>
-              {orders.length === 0
-                ? "New customer orders will appear here."
-                : "Try changing the status filter or search term."}
-            </p>
-          </div>
-        ) : (
-          /* Order cards */
-          <section className="orders-grid">
-            {filteredOrders.map((order, index) => {
-              const status = order.orderStatus || "PLACED";
-              const items = Array.isArray(order.items)
-                ? order.items
-                : [];
-
-              return (
-                <article
-                  className="order-card"
-                  key={order.orderId}
-                  ref={
-                    index === filteredOrders.length - 6
-                      ? lastOrderRef
-                      : null
-                  }
-                >
-                  {/* Card header */}
-                  <div className="order-card-head">
-                    <div>
-                      <span className="order-id-label">
-                        Order ID
-                      </span>
-                      <h3>#{order.orderId}</h3>
-                    </div>
-
-                    <span
-                      className={`order-status status-${status.toLowerCase()}`}
-                    >
-                      {STATUS_LABELS[status] ||
-                        status.replaceAll("_", " ")}
+                {/* Card header */}
+                <div className="order-card-head">
+                  <div>
+                    <span className="order-id-label">
+                      Order ID
                     </span>
+
+                    <h3>#{order.orderId}</h3>
                   </div>
 
-                  {/* Customer and order details */}
-                  <div className="order-card-details">
-
-                    {/* Customer with profile image */}
-                    <div className="order-customer-info">
-                      <CustomerAvatar
-                        imageUrl={order.profileImageUrl}
-                        name={order.customerName}
-                        userId={order.userId}
-                      />
-
-                      <div className="order-customer-text">
-                        <span>Customer Name</span>
-                        <strong>
-                          {order.customerName ||
-                            `Name not found`}
-                        </strong>
-                        <span>Mobile</span>
-                        <strong>
-                          {order.mobileNo ||
-                            `Mobile not available`}
-                        </strong>
-                        <span>Customer Id</span>
-                        <strong>
-                          {
-                            `#${order.userId ?? "—"}`}
-                         </strong>
-                        {/*<strong>Customer Name</strong>
-                        <span>
-                          {order.customerName ||
-                            `Name not Provided`}
-                        </span>
-                        <strong>Mobile</strong>
-                        <span>
-                          {order.mobileNo ||
-                            `Mobile not available`}
-                        </span>
-                        <strong>Customer Id</strong>
-                        <span>
-                          {
-                            `#${order.userId ?? "—"}`}
-                        </span> */}
-                      </div>
-                    </div>
-
-                    <p>
-                      <span>Items</span>
-                      <strong>
-                        {order.totalItems ?? items.length}
-                      </strong>
-                    </p>
-
-                    <p>
-                      <span>Total amount</span>
-                      <strong className="order-amount">
-                        ₹
-                        {Number(
-                          order.totalAmount ?? 0
-                        ).toLocaleString("en-IN")}
-                      </strong>
-                    </p>
-
-                    <p>
-                      <span>Ordered on</span>
-                      <strong>{formatDate(order.orderDate)}</strong>
-                    </p>
-                  </div>
-
-                  {/* Products preview */}
-                  <div className="order-item-preview">
-                    <span>Products</span>
-                    <p>
-                      {items.length
-                        ? items
-                            .map(
-                              (item) =>
-                                `${item.productName || "Product"} × ${
-                                  item.quantity ?? 1
-                                }`
-                            )
-                            .join(", ")
-                        : "No item details available"}
-                    </p>
-                  </div>
-
-                  {renderActions(order)}
-                </article>
-              );
-            })}
-          </section>
-        )}
-
-        {/* Pagination loader */}
-        {loadingMore && (
-          <div className="orders-state">
-            <div className="orders-spinner" />
-            <p>Loading more orders...</p>
-          </div>
-        )}
-
-        {/* Order details modal */}
-        {selectedOrder && (
-          <div
-            className="order-modal-overlay"
-            onClick={() => setSelectedOrder(null)}
-          >
-            <section
-              className="order-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="order-modal-title"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Modal header */}
-              <div className="order-modal-header">
-                <div>
-                  <span>Order details</span>
-                  <h3 id="order-modal-title">
-                    Order #{selectedOrder.orderId}
-                  </h3>
+                  <OrderStatus
+                    status={order.orderStatus}
+                  />
                 </div>
 
-                <button
-                  className="modal-close"
-                  onClick={() => setSelectedOrder(null)}
-                  aria-label="Close order details"
-                >
-                  <FaTimes />
-                </button>
-              </div>
+                {/* Customer information */}
+                <div className="order-customer-info">
 
-              {/* Status */}
-              <div className="modal-status-row">
-                <span>Status</span>
-
-                <span
-                  className={`order-status status-${(
-                    selectedOrder.orderStatus || "PLACED"
-                  ).toLowerCase()}`}
-                >
-                  {STATUS_LABELS[selectedOrder.orderStatus] ||
-                    selectedOrder.orderStatus}
-                </span>
-              </div>
-
-              {/* Customer and order information */}
-              <div className="modal-info-grid">
-
-                {/* Customer with profile image */}
-                <div className="modal-customer-info">
                   <CustomerAvatar
-                    imageUrl={selectedOrder.profileImageUrl}
-                    name={selectedOrder.customerName}
-                    userId={selectedOrder.userId}
-                    className="modal-customer-avatar"
+                    imageUrl={order.profileImageUrl}
+                    name={order.customerName}
+                    userId={order.userId}
                   />
 
-                  <div>
+                  <div className="order-customer-text">
                     <span>Customer</span>
+
                     <strong>
-                      {selectedOrder.customerName ||
-                        `Customer #${selectedOrder.userId ?? "—"}`}
+                      {order.customerName ||
+                        "Name not available"}
                     </strong>
+
+                    <span>
+                      Customer ID: #{order.userId ?? "—"}
+                    </span>
+
+                    {order.mobileNo ? (
+                      <a
+                        className="order-customer-phone"
+                        href={`tel:${order.mobileNo}`}
+                      >
+                        {order.mobileNo}
+                      </a>
+                    ) : (
+                      <span>Mobile not available</span>
+                    )}
                   </div>
+
                 </div>
 
-                <div>
-                  <span>Shop ID</span>
-                  <strong>{selectedOrder.shopId ?? "—"}</strong>
+                {/* Order details */}
+                <div className="order-card-details">
+
+                  <p>
+                    <span>Items</span>
+
+                    <strong>
+                      {order.totalItems ?? items.length}
+                    </strong>
+                  </p>
+
+                  <p>
+                    <span>Total amount</span>
+
+                    <strong className="order-amount">
+                      {formatAmount(order.totalAmount)}
+                    </strong>
+                  </p>
+
+                  <p className="order-date-field">
+                    <span>Ordered on</span>
+
+                    <strong>
+                      {formatDate(order.orderDate)}
+                    </strong>
+                  </p>
+
                 </div>
 
-                <div>
-                  <span>Order date</span>
-                  <strong>
-                    {formatDate(selectedOrder.orderDate)}
-                  </strong>
+                {/* Product preview */}
+                <div className="order-item-preview">
+                  <span className="order-products-heading">
+                    Products ({items.length})
+                  </span>
+
+                  {items.length > 0 ? (
+                    <div className="order-product-list">
+                      {items.map((item, index) => (
+                        <div
+                          className="order-product-row"
+                          key={item.id ?? index}
+                        >
+                          <img
+                            className="order-product-image"
+                            src={
+                              item.productImageUrl ||
+                              item.productImage ||
+                              "/placeholder-product.png"
+                            }
+                            alt={item.productName || "Product"}
+                            loading="lazy"
+                            onError={(e) => {
+                              const img = e.currentTarget;
+
+                              if (!img.dataset.fallback) {
+                                img.dataset.fallback = "true";
+                                img.src = "/placeholder-product.png";
+                              }
+                            }}
+                          />
+
+                          <div className="order-product-details">
+                            <h4>{item.productName || "Product"}</h4>
+
+                            <p>Quantity: {item.quantity ?? 1}</p>
+                          </div>
+
+                          <span className="order-product-quantity">
+                            × {item.quantity ?? 1}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="order-products-empty">
+                      No item details available
+                    </p>
+                  )}
                 </div>
 
-                <div>
-                  <span>Total items</span>
-                  <strong>
-                    {selectedOrder.totalItems ?? 0}
-                  </strong>
-                </div>
+                {renderActions(order)}
+
+              </article>
+            );
+          })}
+
+        </section>
+      )}
+
+      {/* Pagination sentinel */}
+      <div
+        ref={sentinelRef}
+        className="orders-scroll-sentinel"
+        aria-hidden="true"
+      />
+
+      {/* Pagination loader */}
+      {loadingMore && (
+        <div
+          className="orders-pagination-loader"
+          role="status"
+        >
+          <div className="orders-spinner" />
+
+          <span>Loading more orders...</span>
+        </div>
+      )}
+
+      {/* Pagination retry */}
+      {paginationError && (
+        <div className="orders-pagination-error">
+
+          <p>{paginationError}</p>
+
+          <button
+            type="button"
+            className="refresh-orders"
+            onClick={loadNextPage}
+          >
+            <FaSyncAlt /> Retry
+          </button>
+
+        </div>
+      )}
+
+      {/* Manual pagination fallback */}
+      {!loading &&
+        !refreshing &&
+        !loadingMore &&
+        !paginationError &&
+        hasMore &&
+        page >= 0 &&
+        orders.length > 0 && (
+          <div className="orders-load-more">
+
+            <button
+              type="button"
+              className="refresh-orders"
+              disabled={Boolean(actionLoading)}
+              onClick={loadNextPage}
+            >
+              Load more orders
+            </button>
+
+          </div>
+        )}
+
+      {/* End of pagination */}
+      {!loading &&
+        !refreshing &&
+        !hasMore &&
+        !error &&
+        orders.length > 0 && (
+          <div className="orders-end-message">
+            <FaCheck />
+            All orders loaded
+          </div>
+        )}
+
+      {/* Order details modal */}
+      {selectedOrder && (
+        <div
+          className="order-modal-overlay"
+          onClick={() => setSelectedOrder(null)}
+        >
+          <section
+            className="order-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="order-modal-title"
+            onClick={(event) =>
+              event.stopPropagation()
+            }
+          >
+
+            {/* Modal heading */}
+            <div className="order-modal-header">
+
+              <div>
+                <span>Order details</span>
+
+                <h3 id="order-modal-title">
+                  Order #{selectedOrder.orderId}
+                </h3>
               </div>
 
-              {/* Products */}
-              <h4 className="modal-section-title">
-                Ordered products
-              </h4>
+              <button
+                type="button"
+                className="modal-close"
+                aria-label="Close order details"
+                onClick={() => setSelectedOrder(null)}
+              >
+                <FaTimes />
+              </button>
 
-              <div className="modal-items">
-                {(selectedOrder.items || []).map((item) => (
+            </div>
+
+            {/* Status */}
+            <div className="modal-status-row">
+
+              <span>Status</span>
+
+              <OrderStatus
+                status={selectedOrder.orderStatus}
+              />
+
+            </div>
+
+            {/* Modal messages */}
+            {error && (
+              <div className="orders-alert error-alert">
+                {error}
+              </div>
+            )}
+
+            {/* Customer details */}
+            <div className="modal-info-grid">
+
+              <div className="modal-customer-info">
+
+                <CustomerAvatar
+                  imageUrl={selectedOrder.profileImageUrl}
+                  name={selectedOrder.customerName}
+                  userId={selectedOrder.userId}
+                  className="modal-customer-avatar"
+                />
+
+                <div>
+                  <span>Customer</span>
+
+                  <strong>
+                    {selectedOrder.customerName ||
+                      `Customer #${selectedOrder.userId ?? "—"}`}
+                  </strong>
+
+                  <span>
+                    ID: #{selectedOrder.userId ?? "—"}
+                  </span>
+                </div>
+
+              </div>
+
+              <div>
+                <span>Mobile number</span>
+
+                <strong>
+                  {selectedOrder.mobileNo || "—"}
+                </strong>
+              </div>
+
+              <div>
+                <span>Shop ID</span>
+
+                <strong>
+                  {selectedOrder.shopId ?? "—"}
+                </strong>
+              </div>
+
+              <div>
+                <span>Order date</span>
+
+                <strong>
+                  {formatDate(selectedOrder.orderDate)}
+                </strong>
+              </div>
+
+              <div>
+                <span>Total items</span>
+
+                <strong>
+                  {selectedOrder.totalItems ??
+                    getItems(selectedOrder).length}
+                </strong>
+              </div>
+
+            </div>
+
+            {/* Products */}
+            <h4 className="modal-section-title">
+              Ordered products
+            </h4>
+
+            <div className="modal-items">
+
+              {getItems(selectedOrder).map(
+                (item, index) => (
                   <div
                     className="modal-item"
-                    key={item.orderItemId ?? item.productId}
+                    key={
+                      item.orderItemId ??
+                      `${item.productId ?? "item"}-${index}`
+                    }
                   >
+
                     <div>
                       <strong>
                         {item.productName || "Product"}
                       </strong>
 
                       <span>
-                        ₹
-                        {Number(item.price ?? 0).toLocaleString("en-IN")}
-                        {" "}×{" "}
+                        {formatAmount(item.price)}
+                        {" × "}
                         {item.quantity ?? 0}
                       </span>
                     </div>
 
                     <strong>
-                      ₹
-                      {Number(item.itemTotal ?? 0).toLocaleString("en-IN")}
+                      {formatAmount(
+                        item.itemTotal ??
+                        Number(item.price ?? 0) *
+                        Number(item.quantity ?? 0)
+                      )}
                     </strong>
+
                   </div>
-                ))}
+                )
+              )}
 
-                {!(selectedOrder.items || []).length && (
-                  <p className="modal-empty">
-                    No product details available.
-                  </p>
-                )}
-              </div>
-
-              {/* Bill details */}
-              <div className="modal-bill">
-                <p>
-                  <span>Subtotal</span>
-                  <strong>₹{selectedOrder.subtotal ?? 0}</strong>
+              {getItems(selectedOrder).length === 0 && (
+                <p className="modal-empty">
+                  No product details available.
                 </p>
+              )}
 
-                <p>
-                  <span>Discount</span>
-                  <strong>
-                    -₹{selectedOrder.discountAmount ?? 0}
-                  </strong>
-                </p>
+            </div>
 
-                <p>
-                  <span>Delivery fee</span>
-                  <strong>
-                    ₹{selectedOrder.deliveryFee ?? 0}
-                  </strong>
-                </p>
+            {/* Billing */}
+            <div className="modal-bill">
 
-                <p className="modal-total">
-                  <span>Total amount</span>
-                  <strong>
-                    ₹
-                    {Number(
-                      selectedOrder.totalAmount ?? 0
-                    ).toLocaleString("en-IN")}
-                  </strong>
-                </p>
-              </div>
+              <p>
+                <span>Subtotal</span>
 
-              {renderActions(selectedOrder)}
-            </section>
-          </div>
-        )}
-      </main>
-    </>
+                <strong>
+                  {formatAmount(selectedOrder.subtotal)}
+                </strong>
+              </p>
+
+              <p>
+                <span>Discount</span>
+
+                <strong>
+                  -{formatAmount(
+                    selectedOrder.discountAmount
+                  )}
+                </strong>
+              </p>
+
+              <p>
+                <span>Delivery fee</span>
+
+                <strong>
+                  {formatAmount(selectedOrder.deliveryFee)}
+                </strong>
+              </p>
+
+              <p className="modal-total">
+
+                <span>Total amount</span>
+
+                <strong>
+                  {formatAmount(selectedOrder.totalAmount)}
+                </strong>
+
+              </p>
+
+            </div>
+
+            {renderActions(selectedOrder, true)}
+
+          </section>
+        </div>
+      )}
+
+    </main>
   );
 }

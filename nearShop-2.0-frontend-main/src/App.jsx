@@ -42,6 +42,7 @@ import ShopApproval from "./components/Admin/ShopApproval";
 import ShopApplicationDetails from "./components/Admin/ShopApplicationDetails";
 import ApprovalHistory from "./components/Admin/ApprovalHistory";
 import AdminNavbar from './components/Admin/AdminNavbar';
+import Footer from './components/Footer/Footer';
 
 
 function App() {
@@ -142,6 +143,7 @@ function App() {
 
       </Routes>
       <DownloadApp></DownloadApp>
+      <Footer></Footer>
     </CustomerProvider>
     // </Router>
   );

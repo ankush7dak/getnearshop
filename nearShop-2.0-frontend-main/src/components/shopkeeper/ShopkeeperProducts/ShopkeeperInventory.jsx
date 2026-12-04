@@ -814,7 +814,7 @@ export default function ShopkeeperInventoryPro() {
       {/* <ShopkeeperTopNav /> */}
 
       <main className="inventory-pro">
-        {loading && <Loading />}
+        {/* {loading && <Loading />} */}
 
         {/* Header */}
 

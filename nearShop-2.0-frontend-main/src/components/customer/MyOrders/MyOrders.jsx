@@ -1,128 +1,112 @@
-
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import axios from "axios";
+import { FaSyncAlt } from "react-icons/fa";
 import "./MyOrders.css";
 import { LINKS } from "../../../constants/LinksUtility";
+
+const PAGE_SIZE = 10;
 
 export default function MyOrders() {
   const [orders, setOrders] = useState([]);
   const [activeTab, setActiveTab] = useState("All");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [sort, setSort] = useState("newest");
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState("");
-  // const [reloadNow,setReloadNow] = useState(false);
+  const sentinelRef = useRef(null);
+  const nextPageRef = useRef(0);
+  const requestRef = useRef(null);
+  const busyRef = useRef(false);
+  const moreRef = useRef(false);
 
-  //handle reload
-  // const handleReload = ()=>{
-  //   setReloadNow(reloadNow);
-  // }
-
-  // Fetch customer's orders
   useEffect(() => {
-    const fetchOrders = async () => {
-      try {
-        setLoading(true);
-        setError("");
+    const timer = setTimeout(() => setDebouncedSearch(search.trim()), 400);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-        const response = await axios.get(
-          `${LINKS.API_BASE_URL}/api/customer/my-orders`,
-          {
-            withCredentials: true,
-          }
-        );
-
-        // API returns an array of orders
-        const data = response.data;
-
-        setOrders(Array.isArray(data) ? data : []);
-      } catch (err) {
-        console.error(
-          "Failed to fetch orders:",
-          err.response?.data || err.message
-        );
-
-        setError(
-          err.response?.status === 401
-            ? "Please log in to view your orders."
-            : "Unable to load your orders. Please try again."
-        );
-      } finally {
-        setLoading(false);
+  const fetchOrders = useCallback(async (reset = false, refresh = false) => {
+    if (!reset && (busyRef.current || !moreRef.current)) return;
+    if (reset) requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
+    busyRef.current = true;
+    const page = reset ? 0 : nextPageRef.current;
+    setError("");
+    if (reset) {
+      nextPageRef.current = 0;
+      moreRef.current = false;
+      setHasMore(false);
+      setLoadingMore(false);
+      setRefreshing(refresh);
+      setLoading(!refresh);
+      if (!refresh) setOrders([]);
+    } else {
+      setLoadingMore(true);
+    }
+    try {
+      const { data } = await axios.get(
+        `${LINKS.API_BASE_URL}/api/customer/my-orders`,
+        {
+          withCredentials: true,
+          signal: controller.signal,
+          params: { page, size: PAGE_SIZE, status: activeTab,
+            search: debouncedSearch, sort },
+        }
+      );
+      if (controller.signal.aborted || requestRef.current !== controller) return;
+      if (!Array.isArray(data?.content) || typeof data.last !== "boolean") {
+        throw new Error("Invalid pagination response");
       }
+      setOrders(previous => Array.from(new Map(
+        (reset ? data.content : [...previous, ...data.content])
+          .map(order => [order.orderId, order])
+      ).values()));
+      nextPageRef.current = page + 1;
+      moreRef.current = !data.last && data.content.length > 0;
+      setHasMore(moreRef.current);
+    } catch (err) {
+      if (controller.signal.aborted || requestRef.current !== controller) return;
+      console.error("Failed to fetch orders:", err);
+      setError(err.response?.status === 401
+        ? "Please log in to view your orders."
+        : "Unable to load orders. Please try again.");
+    } finally {
+      if (requestRef.current === controller && !controller.signal.aborted) {
+        busyRef.current = false;
+        setLoading(false);
+        setLoadingMore(false);
+        setRefreshing(false);
+      }
+    }
+  }, [activeTab, debouncedSearch, sort]);
+
+  useEffect(() => {
+    fetchOrders(true);
+    return () => {
+      requestRef.current?.abort();
+      requestRef.current = null;
+      busyRef.current = false;
     };
+  }, [fetchOrders]);
 
-    fetchOrders();
-  }, []);
+  useEffect(() => {
+    const element = sentinelRef.current;
+    if (!element || loading || loadingMore || refreshing || !hasMore || error
+        || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) fetchOrders();
+    }, { rootMargin: "200px", threshold: 0 });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [fetchOrders, loading, loadingMore, refreshing, hasMore, error, orders.length]);
 
-  // Filter and sort orders
-  const filteredOrders = useMemo(() => {
-    let data = [...orders];
-
-    // Filter by status
-    if (activeTab === "Active") {
-      data = data.filter((order) =>
-        [
-          "PLACED",
-          "CONFIRMED",
-          "PROCESSING",
-          "READY_FOR_PICKUP",
-        ].includes(order.orderStatus)
-      );
-    } else if (activeTab === "Delivered") {
-      data = data.filter(
-        (order) => order.orderStatus === "DELIVERED"
-      );
-    } else if (activeTab === "Cancelled") {
-      data = data.filter(
-        (order) => order.orderStatus === "CANCELLED"
-      );
-    }
-
-    // Search by order ID, shop name, shop ID or product name
-    const searchText = search.trim().toLowerCase();
-
-    if (searchText) {
-      data = data.filter((order) => {
-        const orderIdMatch = String(order.orderId ?? "")
-          .toLowerCase()
-          .includes(searchText);
-
-        const shopMatch = String(order.shopName ?? "")
-          .toLowerCase()
-          .includes(searchText);
-
-        const shopIdMatch = String(order.shopId ?? "")
-          .toLowerCase()
-          .includes(searchText);
-
-        const productMatch = (order.items ?? []).some((item) =>
-          String(item.productName ?? "")
-            .toLowerCase()
-            .includes(searchText)
-        );
-
-        return (
-          orderIdMatch ||
-          shopMatch ||
-          shopIdMatch ||
-          productMatch
-        );
-      });
-    }
-
-    // Sort by order date
-    data.sort((a, b) => {
-      const dateA = new Date(a.orderDate).getTime() || 0;
-      const dateB = new Date(b.orderDate).getTime() || 0;
-
-      return sort === "oldest"
-        ? dateA - dateB
-        : dateB - dateA;
-    });
-
-    return data;
-  }, [orders, activeTab, search, sort]);
+  const handleRefresh = () => fetchOrders(true, true);
+  const handleRetry = () => nextPageRef.current === 0
+    ? fetchOrders(true, orders.length > 0) : fetchOrders();
 
   // Display-friendly status
   const getStatusText = (status) => {
@@ -194,8 +178,15 @@ export default function MyOrders() {
   return (
     <div className="customer-orders-container">
       <div className="nearshop-orders-page">
-        <h2 className="page-title">My Orders</h2>
-                          {/* <button className="reload-button" onClick ={handleReload}>Reload Content </button> */}
+        <div className="orders-page-header">
+          <h2 className="page-title">My Orders</h2>
+          <button type="button" className="orders-refresh-btn"
+            onClick={handleRefresh} disabled={loading || refreshing}
+            aria-label="Refresh orders">
+            <FaSyncAlt className={refreshing ? "orders-spinning" : ""} />
+            {refreshing ? "Refreshing..." : "Refresh"}
+          </button>
+        </div>
 
         {/* FILTER BAR */}
         <div className="orders-toolbar">
@@ -239,6 +230,7 @@ export default function MyOrders() {
         {/* LOADING */}
         {loading && (
           <div className="empty-orders">
+            <div className="orders-spinner" aria-hidden="true" />
             <h3>Loading orders...</h3>
           </div>
         )}
@@ -251,7 +243,7 @@ export default function MyOrders() {
             <button
               type="button"
               className="btn primary"
-              onClick={() => window.location.reload()}
+              onClick={handleRetry}
             >
               Retry
             </button>
@@ -259,25 +251,25 @@ export default function MyOrders() {
         )}
 
         {/* ORDER LIST */}
-        {!loading && !error && (
+        {!loading && (
           <div className="orders-list">
-            {filteredOrders.length === 0 && (
+            {orders.length === 0 && !error && !refreshing && (
               <div className="empty-orders">
                 <h3>
-                  {orders.length === 0
+                  {activeTab === "All" && !debouncedSearch
                     ? "No orders yet"
                     : "No orders found"}
                 </h3>
 
                 <p>
-                  {orders.length === 0
+                  {activeTab === "All" && !debouncedSearch
                     ? "Your orders will appear here after you place an order."
                     : "Try adjusting your search or filters."}
                 </p>
               </div>
             )}
 
-            {filteredOrders.map((order) => (
+            {orders.map((order) => (
               <div className="order-card" key={order.orderId}>
                 {/* ORDER HEADER */}
                 {/* ORDER HEADER */}
@@ -420,6 +412,22 @@ export default function MyOrders() {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+        {!loading && (
+          <div className="orders-pagination" aria-live="polite">
+            {loadingMore && <div className="orders-loading-more">
+              <div className="orders-spinner" aria-hidden="true" /> Loading more orders...
+            </div>}
+            {hasMore && !error && <div ref={sentinelRef} className="orders-scroll-sentinel" />}
+            {hasMore && !loadingMore && !refreshing && !error && (
+              <button type="button" className="btn secondary" onClick={() => fetchOrders()}>
+                Load more orders
+              </button>
+            )}
+            {!hasMore && !error && !refreshing && orders.length > 0 && (
+              <p className="orders-end-message">All {orders.length} orders loaded</p>
+            )}
           </div>
         )}
       </div>

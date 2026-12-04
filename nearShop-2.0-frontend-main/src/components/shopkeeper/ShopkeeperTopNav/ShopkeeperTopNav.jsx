@@ -1,62 +1,96 @@
 
 import { useState, useRef, useEffect } from "react";
-import { Link, Outlet } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 import {
-  FaUserCircle,
   FaStore,
+  FaClock,
+  FaTimesCircle,
+  FaSyncAlt,
+  FaExclamationTriangle,
 } from "react-icons/fa";
 import axios from "axios";
 
 import "./ShopkeeperTopNav.css";
 import HamburgerMenu from "../../Hamburgers/HamburgerMenu";
-import Logout from "../../LoginSignup/Logout";
 import { LINKS } from "../../../constants/LinksUtility";
 import { useCustomer } from "../../customer/CustomerContext/CustomerContext";
 import Loading from "../../Loading/Loading";
 
+// Normalize boolean values returned by backend
+const normalizeBoolean = (value) => {
+  if (value === true || value === "true" ||
+      value === 1 || value === "1") {
+    return true;
+  }
+
+  if (value === false || value === "false" ||
+      value === 0 || value === "0") {
+    return false;
+  }
+
+  return null;
+};
+
 export default function ShopkeeperTopNav() {
-  const [profileOpen, setProfileOpen] = useState(false);
   const [shopOpen, setShopOpen] = useState(null);
   const [shopName, setShopName] = useState("");
+  const [shopApproved, setShopApproved] = useState(null);
+  const [remarks, setRemarks] = useState("");
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [updatingStatus, setUpdatingStatus] = useState(false);
-  const {currShopName,shopActive} = useCustomer();
-  const dropdownRef = useRef(null);
-  const [shopApproved,setShopApproved] = useState("PENDING");
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  const fetchShopStatus = async ()=>{
-      try{
-        setLoading(true);
-        const res = await axios.get(`${LINKS.API_BASE_URL}/api/shop/getShopProfile`,
-        {withCredentials:true}
-        );
-        setLoading(false);
-        console.log(res.data);
-        if(res.data.shopDTO.status == "APPROVED"){
-          setShopApproved("APPROVED");
-        }
-        else{
-          setShopApproved("res.data.shopDTO.status");
-        }
-      }catch(e){
+  const updatingRef = useRef(false);
 
-      }
-    }
+  const { currShopName, shopActive } = useCustomer();
 
-  useEffect(()=>{
-    
-    fetchShopStatus();
-  },[]);
-
-  // Fetch shop name and opening status
+  // Fetch shop approval and navigation data
   useEffect(() => {
     const controller = new AbortController();
 
-    const fetchNavData = async () => {
+    const fetchShopData = async () => {
       try {
         setLoading(true);
+        setError("");
 
-        const response = await axios.get(
+        // 1. Fetch shop approval status
+        const profileResponse = await axios.get(
+          `${LINKS.API_BASE_URL}/api/shop/getShopProfile`,
+          {
+            withCredentials: true,
+            signal: controller.signal,
+          }
+        );
+        console.log(profileResponse.data);
+        if (controller.signal.aborted) return;
+
+        const shop = profileResponse.data?.shopDTO;
+
+        if (!shop) {
+          throw new Error("Shop profile is unavailable.");
+        }
+
+        const status = String(shop.status ?? "")
+          .trim()
+          .toUpperCase();
+
+        if (!["APPROVED", "PENDING", "REJECTED"].includes(status)) {
+          throw new Error("Invalid shop approval status.");
+        }
+
+        setShopApproved(status);
+        setShopName(shop.shopName ?? "");
+        setRemarks(shop.appRejRemarks ?? "");
+
+        // Pending or rejected shops cannot change status
+        if (status !== "APPROVED") {
+          setShopOpen(null);
+          return;
+        }
+
+        // 2. Fetch navigation data only for approved shops
+        const navResponse = await axios.get(
           `${LINKS.API_BASE_URL}/api/shop/getNavData`,
           {
             withCredentials: true,
@@ -64,27 +98,33 @@ export default function ShopkeeperTopNav() {
           }
         );
 
-        const data = response.data;
+        if (controller.signal.aborted) return;
 
-        setShopName(data?.shopName ?? "");
+        const data = navResponse.data;
 
-        const active = data?.isActive;
+        setShopName(data?.shopName ?? shop.shopName ?? "");
+        setShopOpen(normalizeBoolean(data?.isActive));
 
-        setShopOpen(
-          active === true ||
-          active === "true" ||
-          active === 1
-        );
-      } catch (error) {
+      } catch (err) {
         if (
-          error.code !== "ERR_CANCELED" &&
-          error.name !== "CanceledError"
+          controller.signal.aborted ||
+          axios.isCancel(err) ||
+          err.code === "ERR_CANCELED"
         ) {
-          console.error("Failed to fetch shop data:", error);
-
-          setShopName("");
-          setShopOpen(null);
+          return;
         }
+
+        console.error("Failed to fetch shop data:", err);
+
+        setShopApproved(null);
+        setShopOpen(null);
+
+        setError(
+          err.response?.data?.message ||
+          err.message ||
+          "Unable to fetch shop details."
+        );
+
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
@@ -92,101 +132,94 @@ export default function ShopkeeperTopNav() {
       }
     };
 
-    fetchNavData();
+    fetchShopData();
 
     return () => controller.abort();
-  }, [shopActive,currShopName]);
 
-  // Toggle shop open/closed status
+  }, [shopActive, currShopName, refreshKey]);
+
+  // Refresh without reloading the entire application
+  const handleRefresh = () => {
+    if (loading || updatingStatus) return;
+
+    setRefreshKey((previous) => previous + 1);
+  };
+
+  // Update shop opening/closing status
   const handleShopStatusToggle = async () => {
-    if (shopOpen === null || updatingStatus) return;
+    if (
+      loading ||
+      shopApproved !== "APPROVED" ||
+      shopOpen === null ||
+      updatingRef.current
+    ) {
+      return;
+    }
 
     const previousStatus = shopOpen;
     const newStatus = !previousStatus;
 
-    try {
-      setUpdatingStatus(true);
+    updatingRef.current = true;
+    setUpdatingStatus(true);
 
-      // Update status in backend
+    try {
       const response = await axios.post(
         `${LINKS.API_BASE_URL}/api/shop/updateShopStatus`,
-        {
-          
-        },
+        {},
         {
           withCredentials: true,
-          params : {isActive: newStatus}
+          params: {
+            isActive: newStatus,
+          },
         }
       );
 
-      // Update UI after successful API response
-      setShopOpen(
-        response.data?.isActive ?? newStatus
+      const updatedStatus = normalizeBoolean(
+        response.data?.isActive
       );
 
-    } catch (error) {
+      setShopOpen(updatedStatus ?? newStatus);
+
+    } catch (err) {
       console.error(
         "Failed to update shop status:",
-        error.response?.data || error.message
+        err.response?.data || err.message
       );
 
-      // Restore previous status
       setShopOpen(previousStatus);
 
       alert(
-        error.response?.data?.message ||
+        err.response?.data?.message ||
         "Unable to update shop status. Please try again."
       );
+
     } finally {
+      updatingRef.current = false;
       setUpdatingStatus(false);
     }
   };
 
-  // Close profile dropdown on outside click
-  useEffect(() => {
-    const handleClickOutside = (event) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target)
-      ) {
-        setProfileOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-
-    return () => {
-      document.removeEventListener(
-        "mousedown",
-        handleClickOutside
-      );
-    };
-  }, []);
+  const isApproved = shopApproved === "APPROVED";
 
   return (
     <>
+      {/* NAVIGATION BAR */}
       <header className="sk-topnav">
 
         <HamburgerMenu />
 
-        {/* LEFT: SHOP NAME AND STATUS */}
-        <div className="sk-topnav-left">
-
-          {/* <FaStore className="logo-icon" /> */}
-
-          {/* <h2 className="shopname">
-            {loading
-              ? "Loading shop..."
-              : shopName || "My Shop"}
-          </h2> */}
-
-          {/* SHOP STATUS TOGGLE */}
-          {!loading && (
+        {/* SHOP OPEN/CLOSE SWITCH */}
+        {!loading && !error && isApproved && (
+          <div className="sk-topnav-left">
             <div className="shop-status-container">
 
               <span
                 className={`shop-status-label ${
-                  shopOpen ? "open" : "closed"
+                  shopOpen === null
+                    ? "unavailable"
+                    : shopOpen
+                    ? "open"
+                    : "closed"
                 }`}
               >
                 {shopOpen === null
@@ -199,15 +232,19 @@ export default function ShopkeeperTopNav() {
               <button
                 type="button"
                 className={`shop-status-toggle ${
-                  shopOpen ? "is-open" : "is-closed"
+                  shopOpen
+                    ? "is-open"
+                    : "is-closed"
                 }`}
                 onClick={handleShopStatusToggle}
                 disabled={
-                  shopOpen === null || updatingStatus
+                  shopOpen === null ||
+                  updatingStatus
                 }
                 role="switch"
                 aria-checked={shopOpen === true}
-                aria-label="Toggle shop opening status"
+                aria-label="Shop opening status"
+                aria-busy={updatingStatus}
                 title={
                   shopOpen
                     ? "Click to close shop"
@@ -228,61 +265,138 @@ export default function ShopkeeperTopNav() {
               )}
 
             </div>
-          )}
+          </div>
+        )}
 
-        </div>
-        {/* <FaStore className="logo-icon" /> */}
-        <h2 className="shopname">
+        {/* SHOP NAME */}
+        <div className="sk-shop-identity">
+
+          <h2
+            className="shopname"
+            title={shopName}
+          >
             {loading
-              ? "Loading shop..."
+              ? "Loading..."
               : shopName || "My Shop"}
           </h2>
-        <FaStore className="logo-icon" />
 
-        {/* RIGHT: PROFILE */}
-        {/* <div className="sk-topnav-right">
+          <FaStore className="logo-icon" />
 
-          <div
-            className="profile-wrapper"
-            ref={dropdownRef}
-          >
+        </div>
+
+      </header>
+
+      {/* LOADING STATE */}
+      {loading ? (
+        <div
+          className="sk-page-loading"
+          role="status"
+          aria-label="Loading shop information"
+        >
+          <Loading />
+        </div>
+
+      /* API ERROR STATE */
+      ) : error ? (
+        <div className="sk-approval-page">
+          <div className="sk-approval-card">
+
+            <div className="sk-approval-icon error">
+              <FaExclamationTriangle />
+            </div>
+
+            <h2>Unable to load shop</h2>
+
+            <p role="alert">{error}</p>
+
             <button
               type="button"
-              className="profile-btn"
-              onClick={() =>
-                setProfileOpen((previous) => !previous)
-              }
-              aria-label="Profile menu"
-              aria-expanded={profileOpen}
+              className="sk-refresh-btn"
+              onClick={handleRefresh}
             >
-              <FaUserCircle />
+              <FaSyncAlt />
+              Try again
             </button>
 
-            {profileOpen && (
-              <div className="profile-dropdown">
+          </div>
+        </div>
 
-                <Link
-                  to="/shopkeeper/profile"
-                  onClick={() => setProfileOpen(false)}
-                >
-                  My Profile
-                </Link>
+      /* APPROVED SHOP */
+      ) : isApproved ? (
+        <Outlet />
 
-                <hr />
+      /* PENDING OR REJECTED SHOP */
+      ) : (
+        <div className="sk-approval-page">
 
-                <Logout />
+          <div className="sk-approval-card">
+
+            <div
+              className={`sk-approval-icon ${
+                shopApproved === "REJECTED"
+                  ? "rejected"
+                  : "pending"
+              }`}
+            >
+              {shopApproved === "REJECTED"
+                ? <FaTimesCircle />
+                : <FaClock />}
+            </div>
+
+            <span
+              className={`sk-approval-badge ${
+                shopApproved === "REJECTED"
+                  ? "rejected"
+                  : "pending"
+              }`}
+            >
+              {shopApproved === "REJECTED"
+                ? "Application rejected"
+                : "Pending approval"}
+            </span>
+
+            <h2>
+              {shopApproved === "REJECTED"
+                ? "Shop application rejected"
+                : "Your shop is under review"}
+            </h2>
+
+            <p>
+              {shopApproved === "REJECTED"
+                ? "Your shop application could not be approved. Please review the admin remarks."
+                : "Your shop registration has been submitted successfully. Once approved by our admin, you can start managing your shop."}
+            </p>
+
+            {/* ADMIN REJECTION REMARKS */}
+            {shopApproved === "REJECTED" && (
+              <div className="sk-admin-remarks">
+
+                <strong>Admin remarks</strong>
+
+                <p>
+                  {remarks || "No remarks provided."}
+                </p>
 
               </div>
             )}
+
+            <button
+              type="button"
+              className="sk-refresh-btn"
+              onClick={handleRefresh}
+            >
+              <FaSyncAlt />
+              Check approval status
+            </button>
+
+            <div className="sk-approval-footer">
+              GetNearShop · Shopkeeper Portal
+            </div>
+
           </div>
 
-        </div> */}
-
-      </header>
-    {shopApproved=="APPROVED"? <Outlet/> : <div>
-    {loading && <Loading></Loading>}
-    {     loading &&  <><p className="p-approved">Your shop is pending for aproval form admin!!</p>   </>}   
-   </div>}
+        </div>
+      )}
     </>
   );
 }

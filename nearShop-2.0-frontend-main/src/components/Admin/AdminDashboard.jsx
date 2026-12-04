@@ -1,99 +1,45 @@
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./AdminDashboard.css";
 import { LINKS } from "../../constants/LinksUtility";
 import axios from "axios";
 
-const initialApplications = [
-  {
-    id: 1001,
-    applicationNo: "NS1001",
-    shopName: "Fresh Mart",
-    ownerName: "Rahul Kumar",
-    email: "rahul@gmail.com",
-    phone: "9876543210",
-    category: "Grocery",
-    address: "Tower Chowk",
-    city: "Gaya",
-    state: "Bihar",
-    pincode: "823001",
-    description: "A local grocery store providing daily essentials.",
-    submittedDate: "26 Nov 2026",
-    status: "PENDING",
-    history: []
-  },
-  {
-    id: 1002,
-    applicationNo: "NS1002",
-    shopName: "Sharma General Store",
-    ownerName: "Amit Sharma",
-    email: "amit@gmail.com",
-    phone: "9876543211",
-    category: "General Store",
-    address: "Civil Lines",
-    city: "Gaya",
-    state: "Bihar",
-    pincode: "823001",
-    description: "General store offering household products.",
-    submittedDate: "25 Nov 2026",
-    status: "APPROVED",
-    history: [
-      { status: "APPROVED", date: "26 Nov 2026", reason: "Application verified" }
-    ]
-  },
-  {
-    id: 1003,
-    applicationNo: "NS1003",
-    shopName: "City Fashion",
-    ownerName: "Rohit Singh",
-    email: "rohit@gmail.com",
-    phone: "9876543212",
-    category: "Clothing",
-    address: "Station Road",
-    city: "Gaya",
-    state: "Bihar",
-    pincode: "823002",
-    description: "Retail clothing and fashion accessories.",
-    submittedDate: "24 Nov 2026",
-    status: "REJECTED",
-    history: [
-      { status: "REJECTED", date: "25 Nov 2026", reason: "Incomplete application documents" }
-    ]
-  },
-  {
-    id: 1004,
-    applicationNo: "NS1004",
-    shopName: "Daily Needs Store",
-    ownerName: "Suresh Kumar",
-    email: "suresh@gmail.com",
-    phone: "9876543213",
-    category: "Grocery",
-    address: "AP Colony",
-    city: "Gaya",
-    state: "Bihar",
-    pincode: "823001",
-    description: "Daily groceries and household essentials.",
-    submittedDate: "23 Nov 2026",
-    status: "PENDING",
-    history: []
-  }
-];
-
 const filters = ["PENDING", "ALL", "APPROVED", "REJECTED"];
 
-const formatStatus = (status) =>
+const formatStatus = (status = "UNKNOWN") =>
   status.charAt(0) + status.slice(1).toLowerCase();
 
+const errorMessage = (err, fallback) => {
+  const data = err.response?.data;
+  return data?.message || data?.error || (typeof data === "string" && data.trim() ? data : fallback);
+};
+
+const normalizeApplication = (app) => ({
+  ...app,
+  shopId: app.shopId ?? app.id,
+  shopName: String(app.shopName || "Unnamed shop"),
+  status: String(app.status || "UNKNOWN").toUpperCase(),
+  applicationNo: app.applicationNo ?? app.shopId ?? app.id,
+  history: Array.isArray(app.history) ? app.history.filter(Boolean).map(item => ({
+    ...item, status: String(item.status || "UNKNOWN").toUpperCase()
+  })) : []
+});
+
 export default function AdminDashboard() {
-  const [applications, setApplications] = useState(initialApplications);
+  const [applications, setApplications] = useState([]);
   const [activeFilter, setActiveFilter] = useState("PENDING");
   const [expandedId, setExpandedId] = useState(null);
   const [search, setSearch] = useState("");
   const [confirmation, setConfirmation] = useState(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
-  const [loading,setLoading] = useState(false);
-  const [reload,setReload] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const requestRef = useRef(null);
+  const mutationRef = useRef(null);
+  const submittingRef = useRef(false);
 
   const counts = useMemo(() => ({
     TOTAL: applications.length,
@@ -138,124 +84,103 @@ export default function AdminDashboard() {
   const openConfirmation = (application, status) => {
     setError("");
     setReason("");
-    setConfirmation({ id: application.shopId, status });
+    setConfirmation({ id: application.shopId, status, shopName: application.shopName });
   };
 
-const fetchApplications = async () => {
-  try {
+  const fetchApplications = useCallback(async () => {
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
     setLoading(true);
-    //setApiError("");
-
-    const response = await axios.get(
-      `${LINKS.API_BASE_URL}/api/admin/shop-applications`,
-      {
-        withCredentials: true,
-        params :{activeFilter : activeFilter}
-      }
-    );
-
-    setApplications(response.data);
-
-  } catch (error) {
-    console.error(error);
-
-    setApiError(
-      error.response?.data?.message ||
-      "Unable to fetch applications."
-    );
-
-  } finally {
-    setLoading(false);
-  }
-};
-useEffect(()=>{
-    fetchApplications();
-},[reload,activeFilter]);
-
-  
-const updateStatus = async () => {
-  if (!confirmation) return;
-
-  if (
-    confirmation.status === "REJECTED" &&
-    !reason.trim()
-  ) {
-    setError("Please provide a rejection reason.");
-    return;
-  }
-
-  setError("");
-
-  const action =
-    confirmation.status === "APPROVED"
-      ? "APPROVED"
-      : "REJECTED";
-
-  const remark =
-    reason.trim() ||
-    "Application verified and approved.";
-
-  try {
-    const response = await axios.post(
-      `${LINKS.API_BASE_URL}/api/admin/shop-applications/${confirmation.id}/${action}`,
-      {
-        
-      },
-      {
-        withCredentials: true,
-        params :{remark :remark},
-       
-      }
-    );
-    if(response.data == "APPROVED" || response.data == "REJECTED"){
-        setReload(!reload);
-        fetchApplications();
+    setApiError("");
+    try {
+      const response = await axios.get(
+        `${LINKS.API_BASE_URL}/api/admin/shop-applications`,
+        { withCredentials: true, params: { activeFilter: "ALL" }, signal: controller.signal }
+      );
+      if (controller.signal.aborted) return;
+      const rows = Array.isArray(response.data) ? response.data : response.data?.content;
+      if (!Array.isArray(rows)) throw new Error("Invalid application response");
+      const normalized = rows.filter(Boolean).map(normalizeApplication);
+      if (normalized.some(app => app.shopId == null)) throw new Error("Missing shop identifier");
+      setApplications(normalized);
+    } catch (err) {
+      if (!controller.signal.aborted) setApiError(errorMessage(err, "Unable to fetch applications. Please retry."));
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
     }
+  }, []);
 
-    const now = new Date().toLocaleString("en-IN", {
-      dateStyle: "medium",
-      timeStyle: "short"
-    });
+  useEffect(() => {
+    fetchApplications();
+    return () => {
+      requestRef.current?.abort();
+      mutationRef.current?.abort();
+    };
+  }, [fetchApplications]);
 
-    // Update UI only after successful API response
-    setApplications(previous =>
-      previous.map(application => {
-        if (application.shopId !== confirmation.id) {
-          return application;
-        }
-
-        return {
-          ...application,
-          status: confirmation.status,
-          history: [
-            ...(application.history || []),
-            {
-              status: confirmation.status,
-              date: now,
-              reason: remark
-            }
-          ]
-        };
-      })
-    );
-
+  const closeConfirmation = useCallback(() => {
+    if (submittingRef.current) return;
     setConfirmation(null);
-    setExpandedId(null);
     setReason("");
+    setError("");
+  }, []);
 
-    console.log("Application status updated:", response.data);
+  useEffect(() => {
+    if (!confirmation) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = event => { if (event.key === "Escape") closeConfirmation(); };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [confirmation, closeConfirmation]);
 
-  } catch (err) {
-    console.error("Status update failed:", err);
-
-    setError(
-      err.response?.data?.message ||
-      err.response?.data?.error ||
-      "Unable to update application status. Please try again."
-    );
-  }
-};
-
+  const updateStatus = async () => {
+    if (!confirmation || submittingRef.current) return;
+    const { id, status: action } = confirmation;
+    if (action === "REJECTED" && !reason.trim()) {
+      setError("Please provide a rejection reason.");
+      return;
+    }
+    const remark = reason.trim() || "Application verified and approved.";
+    if (remark.length > 255) {
+      setError("Reason must be 255 characters or fewer.");
+      return;
+    }
+    submittingRef.current = true;
+    setSubmitting(true);
+    setError("");
+    setNotice("");
+    const controller = new AbortController();
+    mutationRef.current = controller;
+    try {
+      const response = await axios.post(
+        `${LINKS.API_BASE_URL}/api/admin/shop-applications/${encodeURIComponent(id)}/${action}`,
+        {},
+        { withCredentials: true, params: { remark }, signal: controller.signal }
+      );
+      if (controller.signal.aborted) return;
+      if (String(response.data).trim() !== action) {
+        setError("Server did not confirm the requested status. Refresh and verify before retrying.");
+        return;
+      }
+      // Reflect only the status confirmed by the server; history comes from GET.
+      setApplications(previous => previous.map(app => app.shopId === id ? { ...app, status: action } : app));
+      setConfirmation(null);
+      setExpandedId(null);
+      setReason("");
+      setNotice(`Application ${action.toLowerCase()} successfully.`);
+      await fetchApplications();
+    } catch (err) {
+      if (!controller.signal.aborted) setError(errorMessage(err, "Unable to confirm status update. Refresh before retrying."));
+    } finally {
+      submittingRef.current = false;
+      if (!controller.signal.aborted) setSubmitting(false);
+    }
+  };
 
   const getHistory = application => application.history || [];
 
@@ -346,9 +271,14 @@ const updateStatus = async () => {
               <h2>Registration Requests</h2>
               <p>Manage all shopkeeper applications in one place.</p>
             </div>
-            <span className="application-count">
-              {filteredApplications.length} Results
-            </span>
+            <div className="admin-heading-actions">
+              <button type="button" className="admin-refresh" disabled={loading || submitting} onClick={fetchApplications}>
+                {loading ? "Refreshing…" : "↻ Refresh"}
+              </button>
+              <span className="application-count">
+                {filteredApplications.length} Results
+              </span>
+            </div>
           </div>
 
           {/* Filters */}
@@ -391,10 +321,18 @@ const updateStatus = async () => {
             </div>
           </div>
 
+          {notice && <div className="admin-notice" role="status">{notice}<button aria-label="Dismiss notification" onClick={() => setNotice("")}>×</button></div>}
+          {apiError && <div className="admin-api-error" role="alert">{apiError}<button onClick={fetchApplications} disabled={loading || submitting}>Retry</button></div>}
           {/* List */}
           <div className="application-list">
 
-            {filteredApplications.length === 0 ? (
+            {loading ? (
+              <div role="status" aria-label="Loading applications">
+                {[1, 2, 3].map(i => <div key={i} className="admin-skeleton"><span /><span /><span /></div>)}
+              </div>
+            ) : apiError ? (
+              <p className="admin-list-warning">Refresh to view current application data.</p>
+            ) : filteredApplications.length === 0 ? (
               <div className="admin-empty">
                 <div>⌕</div>
                 <h3>No applications found</h3>
@@ -419,7 +357,21 @@ const updateStatus = async () => {
                     <div className="application-top">
                       <div className="shop-heading">
                         <div className="shop-avatar">
-                          {application.shopName.charAt(0).toUpperCase()}
+                          <span>
+                            {application.shopName?.charAt(0).toUpperCase() || "S"}
+                          </span>
+
+                          {application.logoUrl && (
+                            <img
+                              key={application.logoUrl}
+                              src={application.logoUrl}
+                              alt={application.shopName || "Shop logo"}
+                              loading="lazy"
+                              onError={(e) => {
+                                e.currentTarget.style.display = "none";
+                              }}
+                            />
+                          )}
                         </div>
 
                         <div>
@@ -446,7 +398,7 @@ const updateStatus = async () => {
 
                       <div>
                         <label>LOCATION</label>
-                        <p>{application.city}, {application.state}</p>
+                        <p>{[application.city, application.state].filter(Boolean).join(", ") || "—"}</p>
                       </div>
 
                       <div>
@@ -486,21 +438,20 @@ const updateStatus = async () => {
                           ].map(([label, value]) => (
                             <div className="detail-item" key={label}>
                               <label>{label}</label>
-                              <p>{value}</p>
+                              <p>{value ?? "—"}</p>
                             </div>
                           ))}
                         </div>
 
                         <div className="detail-description">
                           <label>Shop Description</label>
-                          <p>{application.description}</p>
+                          <p>{application.description || "—"}</p>
                         </div>
 
                         <div className="detail-description">
                           <label>Complete Address</label>
                           <p>
-                            {application.address}, {application.city},{" "}
-                            {application.state} - {application.pincode}
+                            {[application.address, application.city, application.state, application.pincode].filter(Boolean).join(", ") || "—"}
                           </p>
                         </div>
 
@@ -544,13 +495,13 @@ const updateStatus = async () => {
                               ✓ Approve Application
                             </button>
                           </div>
-                        ) : (
+                        ) : ["APPROVED", "REJECTED"].includes(application.status) ? (
                           <div className={`final-status-message ${application.status.toLowerCase()}`}>
                             {application.status === "APPROVED"
                               ? "✓ This application has been approved."
                               : "× This application has been rejected."}
                           </div>
-                        )}
+                        ) : <p>Unknown application status. Contact support.</p>}
 
                       </div>
                     )}
@@ -575,7 +526,7 @@ const updateStatus = async () => {
           className="admin-modal-overlay"
           onMouseDown={e => {
             if (e.target === e.currentTarget) {
-              setConfirmation(null);
+              closeConfirmation();
             }
           }}
         >
@@ -585,7 +536,7 @@ const updateStatus = async () => {
             aria-modal="true"
             aria-labelledby="confirmation-title"
           >
-            <div className="modal-icon">
+            <div className={`modal-icon ${confirmation.status.toLowerCase()}`}>
               {confirmation.status === "APPROVED" ? "✓" : "!"}
             </div>
 
@@ -595,6 +546,7 @@ const updateStatus = async () => {
                 : "Reject Application?"}
             </h3>
 
+            <p className="modal-shop-name">{confirmation.shopName}</p>
             <p>
               {confirmation.status === "APPROVED"
                 ? "This shopkeeper will be approved and can access shopkeeper features."
@@ -613,16 +565,19 @@ const updateStatus = async () => {
                   }}
                   placeholder="Explain why this application is rejected..."
                   rows={3}
-                  maxLength={500}
+                  maxLength={255}
+                  disabled={submitting}
                 />
-                {error && <small className="modal-error">{error}</small>}
+                <small className="reason-counter">{reason.length}/255</small>
               </div>
             )}
 
+            {error && <p className="modal-error" role="alert">{error}</p>}
             <div className="modal-actions">
               <button
                 className="cancel-btn"
-                onClick={() => setConfirmation(null)}
+                onClick={closeConfirmation}
+                disabled={submitting}
               >
                 Cancel
               </button>
@@ -630,8 +585,9 @@ const updateStatus = async () => {
               <button
                 className={confirmation.status === "APPROVED" ? "approve-btn" : "reject-btn"}
                 onClick={updateStatus}
+                disabled={submitting}
               >
-                Confirm {formatStatus(confirmation.status)}
+                {submitting ? "Submitting…" : `Confirm ${confirmation.status === "APPROVED" ? "Approval" : "Rejection"}`}
               </button>
             </div>
           </div>

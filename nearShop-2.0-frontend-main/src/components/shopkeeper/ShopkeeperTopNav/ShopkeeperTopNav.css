@@ -1,189 +1,77 @@
+
+/* ========================================
+   NAVIGATION BAR
+======================================== */
+
 .sk-topnav {
-  height: 64px;
-  background: white;
+  box-sizing: border-box;
+  width: 100VW;
+  min-height: 64px;
+  padding: 10px 20px;
+
+  background: #ffffff;
   border-bottom: 1px solid #e5e7eb;
-  padding: 0 20px;
+
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+
   position: sticky;
-  top: 0px;
+  top: 0;
   z-index: 500;
-  width: 100vw;
+
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
 }
-
-.shopname{
-  font-size: smaller;
-  padding: 5px;
-
-}
-
-
-
-/* LEFT */
 
 .sk-topnav-left {
   display: flex;
   align-items: center;
   gap: 10px;
-
+  flex-shrink: 0;
 }
 
-.logo-icon {
-  font-size: 22px;
-  color: #05910c;
-  margin: 5px;
-}
-
-/* RIGHT */
-
-.sk-topnav-right {
+.sk-shop-identity {
   display: flex;
   align-items: center;
-  gap: 14px;
-}
-.p-approved{
-  height: 100vw;
-  text-align: center;
-}
+  justify-content: flex-end;
+  gap: 8px;
 
-/* STATUS BUTTON */
-
-.shop-status-btn {
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-weight: 600;
-  border: none;
-  cursor: pointer;
-  margin-right: 10px;
+  flex: 1;
+  min-width: 0;
 }
 
-.shop-status-btn.open {
-  background: #dcfce7;
-  color: #15803d;
+.sk-topnav .shopname {
+  font-size: 16px;
+  font-weight: 650;
+  color: #1f2937;
+
+  padding: 0;
+  margin: 0;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.shop-status-btn.closed {
-  background: #fee2e2;
-  color: #b91c1c;
-}
-
-/* ICON BUTTON */
-
-.icon-btn {
-  position: relative;
-  font-size: 18px;
-  color: #374151;
-  background: #f3f4f6;
-  padding: 8px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  transition: 0.2s;
-}
-
-.icon-btn:hover {
-  background: #e5e7eb;
-}
-
-/* BADGE */
-
-.badge {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  background: #dc2626;
-  color: white;
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: 999px;
-}
-
-/* PROFILE */
-
-.profile-wrapper {
-  position: relative;
-}
-
-.profile-btn {
-  font-size: 24px;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: #374151;
-}
-
-/* DROPDOWN */
-
-.profile-dropdown {
-  position: absolute;
-  right: 0;
-  top: 46px;
-  background: white;
-  min-width: 180px;
-  border-radius: 14px;
-  box-shadow: 0 12px 28px rgba(0,0,0,0.18);
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-}
-
-.profile-dropdown a {
-  padding: 8px 10px;
-  border-radius: 8px;
-  text-decoration: none;
-  color: #111827;
-  font-size: 14px;
-}
-
-.profile-dropdown a:hover {
-  background: #f3f4f6;
-}
-
-.profile-dropdown hr {
-  margin: 8px 0;
-  border: none;
-  border-top: 1px solid #e5e7eb;
-}
-
-.logout-btn {
-  background: #fee2e2;
-  color: #b91c1c;
-  border: none;
-  padding: 8px;
-  border-radius: 8px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.logout-btn:hover {
-  background: #fecaca;
-}
-
-/* MOBILE */
-
-@media (max-width: 640px) {
-  .sk-topnav h2 {
-    font-size: 16px;
-  }
-
-  .shop-status-btn {
-    display: none;
-  }
+.sk-topnav .logo-icon {
+  font-size: 23px;
+  color: #16a34a;
+  flex-shrink: 0;
 }
 
 
+/* ========================================
+   SHOP STATUS
+======================================== */
 
-/* Shop status container */
 .shop-status-container {
   display: flex;
   align-items: center;
-  gap: 10px;
-  /* margin-left: 15px; */
-  margin: 5px;
+  gap: 8px;
+  margin-right: 16px;
 }
 
-/* Open / Closed label */
 .shop-status-label {
   font-size: 13px;
   font-weight: 700;
@@ -198,29 +86,41 @@
   color: #dc2626;
 }
 
-/* Toggle switch */
+.shop-status-label.unavailable {
+  color: #64748b;
+}
+
+
+/* ========================================
+   TOGGLE SWITCH
+======================================== */
+
 .shop-status-toggle {
+  box-sizing: border-box;
+
   position: relative;
   width: 48px;
   height: 26px;
+  padding: 3px;
+
   border: none;
   border-radius: 30px;
-  padding: 3px;
-  cursor: pointer;
-  transition: background 0.25s ease;
+
   display: flex;
   align-items: center;
   flex-shrink: 0;
+
+  cursor: pointer;
+
+  transition: background 0.25s ease;
 }
 
 .shop-status-toggle.is-open {
   background: #16a34a;
-  justify-content: flex-end;
 }
 
 .shop-status-toggle.is-closed {
   background: #dc2626;
-  justify-content: flex-start;
 }
 
 .shop-status-toggle:disabled {
@@ -228,33 +128,31 @@
   cursor: not-allowed;
 }
 
-/* Toggle circle */
+.shop-status-toggle:focus-visible {
+  outline: 3px solid #86efac;
+  outline-offset: 3px;
+}
+
 .shop-status-toggle-circle {
   width: 20px;
   height: 20px;
-  background: #ffffff;
+
   border-radius: 50%;
+  background: #ffffff;
+
   display: flex;
   align-items: center;
   justify-content: center;
+
+  transform: translateX(0);
   transition: transform 0.25s ease;
+
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 
-/* Updating spinner */
-.status-spinner {
-  width: 12px;
-  height: 12px;
-  border: 2px solid #d1d5db;
-  border-top-color: #2563eb;
-  border-radius: 50%;
-  animation: status-spin 0.7s linear infinite;
-}
-
-@keyframes status-spin {
-  to {
-    transform: rotate(360deg);
-  }
+.shop-status-toggle.is-open
+.shop-status-toggle-circle {
+  transform: translateX(22px);
 }
 
 .status-saving {
@@ -263,29 +161,290 @@
   white-space: nowrap;
 }
 
-/* Keyboard accessibility */
-.shop-status-toggle:focus-visible {
-  outline: 3px solid #93c5fd;
+
+/* ========================================
+   STATUS UPDATE SPINNER
+======================================== */
+
+.status-spinner {
+  box-sizing: border-box;
+
+  width: 12px;
+  height: 12px;
+
+  border: 2px solid #d1d5db;
+  border-top-color: #16a34a;
+  border-radius: 50%;
+
+  animation: sk-status-spin 0.7s linear infinite;
+}
+
+@keyframes sk-status-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
+/* ========================================
+   APPROVAL PAGE
+======================================== */
+
+.sk-approval-page {
+  box-sizing: border-box;
+
+  width: 100%;
+  min-height: calc(100vh - 64px);
+  min-height: calc(100dvh - 64px);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 24px;
+
+  background: #f8fafc;
+}
+
+.sk-approval-card {
+  box-sizing: border-box;
+
+  width: 100%;
+  max-width: 450px;
+  padding: 35px 28px;
+
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 22px;
+
+  text-align: center;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.05);
+
+  animation: sk-card-appear 0.3s ease-out;
+}
+
+@keyframes sk-card-appear {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+/* ========================================
+   APPROVAL ICONS
+======================================== */
+
+.sk-approval-icon {
+  width: 85px;
+  height: 85px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 36px;
+  border-radius: 50%;
+}
+
+.sk-approval-icon.pending {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.sk-approval-icon.rejected,
+.sk-approval-icon.error {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+
+/* ========================================
+   APPROVAL BADGES
+======================================== */
+
+.sk-approval-badge {
+  display: inline-flex;
+
+  padding: 6px 14px;
+  border-radius: 30px;
+
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.sk-approval-badge.pending {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.sk-approval-badge.rejected {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+
+/* ========================================
+   APPROVAL TEXT
+======================================== */
+
+.sk-approval-card h2 {
+  margin: 0;
+
+  color: #111827;
+  font-size: 23px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.sk-approval-card p {
+  margin: 0;
+
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.8;
+
+  overflow-wrap: anywhere;
+}
+
+
+/* ========================================
+   ADMIN REMARKS
+======================================== */
+
+.sk-admin-remarks {
+  box-sizing: border-box;
+
+  width: 100%;
+  padding: 15px;
+
+  text-align: left;
+
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-left: 4px solid #dc2626;
+  border-radius: 10px;
+}
+
+.sk-admin-remarks strong {
+  color: #991b1b;
+  font-size: 14px;
+}
+
+.sk-admin-remarks p {
+  margin-top: 6px;
+  color: #7f1d1d;
+  white-space: pre-wrap;
+}
+
+
+/* ========================================
+   REFRESH BUTTON
+======================================== */
+
+.sk-refresh-btn {
+  box-sizing: border-box;
+
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 18px;
+  margin-top: 8px;
+
+  background: #16a34a;
+  color: #ffffff;
+
+  border: none;
+  border-radius: 10px;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  cursor: pointer;
+  transition: background 0.2s ease,
+              transform 0.2s ease;
+}
+
+.sk-refresh-btn:hover {
+  background: #15803d;
+}
+
+.sk-refresh-btn:active {
+  transform: scale(0.98);
+}
+
+.sk-refresh-btn:focus-visible {
+  outline: 3px solid #86efac;
   outline-offset: 3px;
 }
 
-/* Mobile responsive */
+.sk-approval-footer {
+  margin-top: 5px;
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+
+/* ========================================
+   PAGE LOADING
+======================================== */
+
+.sk-page-loading {
+  box-sizing: border-box;
+
+  width: 100%;
+  min-height: calc(100vh - 64px);
+  min-height: calc(100dvh - 64px);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+
+/* ========================================
+   MOBILE RESPONSIVENESS
+======================================== */
+
 @media (max-width: 600px) {
-  .sk-topnav-left {
-    gap: 6px;
-    min-width: 0;
+
+  .sk-topnav {
+    padding: 10px 12px;
+    gap: 8px;
   }
 
-  .shopname {
-    font-size: 15px;
-    max-width: 125px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .sk-topnav-left {
+    gap: 5px;
+  }
+
+  .sk-shop-identity {
+    gap: 6px;
+  }
+
+  .sk-topnav .shopname {
+    font-size: 14px;
+  }
+
+  .sk-topnav .logo-icon {
+    font-size: 20px;
   }
 
   .shop-status-container {
-    margin-left: 5px;
     gap: 6px;
   }
 
@@ -303,7 +462,73 @@
     height: 18px;
   }
 
+  .shop-status-toggle.is-open
+  .shop-status-toggle-circle {
+    transform: translateX(18px);
+  }
+
   .status-saving {
     display: none;
+  }
+
+  .sk-approval-page {
+    padding: 18px;
+  }
+
+  .sk-approval-card {
+    padding: 28px 20px;
+    border-radius: 18px;
+  }
+
+  .sk-approval-card h2 {
+    font-size: 20px;
+  }
+
+  .sk-approval-card p {
+    font-size: 13px;
+  }
+
+  .sk-approval-icon {
+    width: 75px;
+    height: 75px;
+    font-size: 30px;
+  }
+}
+
+@media (max-width: 360px) {
+
+  .sk-topnav {
+    padding: 8px;
+    gap: 5px;
+  }
+
+  .sk-topnav .shopname {
+    font-size: 12px;
+  }
+
+  .sk-approval-page {
+    padding: 12px;
+  }
+
+  .sk-approval-card {
+    padding: 24px 16px;
+  }
+}
+
+
+/* ========================================
+   REDUCED MOTION ACCESSIBILITY
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .sk-approval-card {
+    animation: none;
+  }
+
+  .shop-status-toggle,
+  .shop-status-toggle-circle,
+  .sk-refresh-btn {
+    transition: none;
   }
 }
