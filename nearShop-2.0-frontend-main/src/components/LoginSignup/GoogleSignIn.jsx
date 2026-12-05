@@ -240,7 +240,7 @@ const GoogleSignIn = () => {
       try {
         await SocialLogin.initialize({
           google: {
-            webClientId: LINKS.google_client_id,
+            webClientId: LINKS.GOOGLE_CLIENT_ID,
             mode: "online",
           },
         });
