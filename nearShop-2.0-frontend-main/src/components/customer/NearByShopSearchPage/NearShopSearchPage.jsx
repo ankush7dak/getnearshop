@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { LINKS } from "../../../constants/LinksUtility";
 import "./NearShopSearchPage.css";
 import { QRCodeSVG } from "qrcode.react";
+import useBackButton from "../../../hooks/useBackButton";
 
 const SIZE = 10;
 const STORAGE_KEY = "nearShopSearchPreferences.v2";
@@ -36,6 +37,7 @@ function productAvailable(product, qty = 0) {
 function ShopProfile({ shop, back, openCart, count, cartBusy }) {
   const phone = phoneHref(shop.mobile);
 
+
   const address = [
     shop.address,
     shop.city,
@@ -51,25 +53,29 @@ function ShopProfile({ shop, back, openCart, count, cartBusy }) {
 
   const [showQR, setShowQR] = useState(false);
 
-  useEffect(() => {
-    setShowQR(false);
-  }, [shop.id]);
+useBackButton(showQR, () => {
+  setShowQR(false);
+});
 
-  useEffect(() => {
-    if (!showQR) return;
+useEffect(() => {
+  setShowQR(false);
+}, [shop.id]);
 
-    const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        setShowQR(false);
-      }
-    };
+useEffect(() => {
+  if (!showQR) return;
 
-    window.addEventListener("keydown", handleEscape);
+  const handleEscape = (event) => {
+    if (event.key === "Escape") {
+      setShowQR(false);
+    }
+  };
 
-    return () => {
-      window.removeEventListener("keydown", handleEscape);
-    };
-  }, [showQR]);
+  window.addEventListener("keydown", handleEscape);
+
+  return () => {
+    window.removeEventListener("keydown", handleEscape);
+  };
+}, [showQR]);
 
   return (
     <section className="nsp-profile" aria-label="Shop profile">
@@ -467,8 +473,26 @@ export default function NearShopSearchPage() {
     finally { setCartLoading(true); setCartRefresh(v => v + 1); cartLock.current = false; setCartBusy(false); }
   };
 
-  const selectShop = (shop) => { if (cartLock.current) return; setSelected(shop); setProductQuery(""); setProductCategory("All"); setProducts([]); setCart({}); };
-  const back = () => { if (!cartLock.current) setSelected(null); };
+  const selectShop = (shop) => {
+  if (cartLock.current) return;
+
+  setSelected(shop);
+  setProductQuery("");
+  setProductCategory("All");
+  setProducts([]);
+  setCart({});
+};
+
+const back = () => {
+  // Prevent navigation during cart updates
+  if (cartLock.current) return;
+
+  setSelected(null);
+};
+
+// Return to shop listing on Android back button
+useBackButton(selected !== null, back);
+
   const loadingShops = locating || shopPending || (!!location && shopLoading);
   const count = Object.values(cart).reduce((sum, v) => sum + (validNumber(v) && Number(v) > 0 ? Number(v) : 0), 0);
   return <main className="nearshop-page">

@@ -44,6 +44,7 @@ import ApprovalHistory from "./components/Admin/ApprovalHistory";
 import AdminNavbar from './components/Admin/AdminNavbar';
 import Footer from './components/Footer/Footer';
 
+import { BackButtonProvider } from './contexts/authcontext/BackButtonContext';
 
 function App() {
   const userRole = localStorage.getItem('role');
@@ -74,7 +75,7 @@ function App() {
 
   return (
     // <Router>
-    <CustomerProvider>
+    <BackButtonProvider>    <CustomerProvider>
       <Routes>
 
         {/* Protected route */}
@@ -145,6 +146,8 @@ function App() {
       <DownloadApp></DownloadApp>
       <Footer></Footer>
     </CustomerProvider>
+    </BackButtonProvider>
+
     // </Router>
   );
 }
