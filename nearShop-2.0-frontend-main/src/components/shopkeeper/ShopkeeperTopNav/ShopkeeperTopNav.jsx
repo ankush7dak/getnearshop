@@ -1,6 +1,6 @@
 
 import { useState, useRef, useEffect } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useNavigate } from "react-router-dom";
 import {
   FaStore,
   FaClock,
@@ -15,6 +15,7 @@ import HamburgerMenu from "../../Hamburgers/HamburgerMenu";
 import { LINKS } from "../../../constants/LinksUtility";
 import { useCustomer } from "../../customer/CustomerContext/CustomerContext";
 import Loading from "../../Loading/Loading";
+import ShopRegistration from "../ShopRegistration/ShopRegistration";
 
 // Normalize boolean values returned by backend
 const normalizeBoolean = (value) => {
@@ -40,11 +41,16 @@ export default function ShopkeeperTopNav() {
   const [error, setError] = useState("");
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [shopRegistered,setShopRegistered] = useState("");
 
   const updatingRef = useRef(false);
 
   const { currShopName, shopActive } = useCustomer();
 
+ const navigate = useNavigate();
+  const registerShop = ()=>{
+    navigate("/shopkeeper/registration");
+  }
   // Fetch shop approval and navigation data
   useEffect(() => {
     const controller = new AbortController();
@@ -62,7 +68,7 @@ export default function ShopkeeperTopNav() {
             signal: controller.signal,
           }
         );
-        console.log(profileResponse.data);
+        console.log(profileResponse.data + 'check');
         if (controller.signal.aborted) return;
 
         const shop = profileResponse.data?.shopDTO;
@@ -82,6 +88,7 @@ export default function ShopkeeperTopNav() {
         setShopApproved(status);
         setShopName(shop.shopName ?? "");
         setRemarks(shop.appRejRemarks ?? "");
+        setShopRegistered(shop.id ?? "");
 
         // Pending or rejected shops cannot change status
         if (status !== "APPROVED") {
@@ -106,6 +113,7 @@ export default function ShopkeeperTopNav() {
         setShopOpen(normalizeBoolean(data?.isActive));
 
       } catch (err) {
+        setShopRegistered("");
         if (
           controller.signal.aborted ||
           axios.isCancel(err) ||
@@ -297,37 +305,12 @@ export default function ShopkeeperTopNav() {
         </div>
 
       /* API ERROR STATE */
-      ) : error ? (
-        <div className="sk-approval-page">
-          <div className="sk-approval-card">
-
-            <div className="sk-approval-icon error">
-              <FaExclamationTriangle />
-            </div>
-
-            <h2>Unable to load shop</h2>
-
-            <p role="alert">{error}</p>
-
-            <button
-              type="button"
-              className="sk-refresh-btn"
-              onClick={handleRefresh}
-            >
-              <FaSyncAlt />
-              Try again
-            </button>
-
-          </div>
-        </div>
-
-      /* APPROVED SHOP */
-      ) : isApproved ? (
+      )  : isApproved ? (
         <Outlet />
 
       /* PENDING OR REJECTED SHOP */
-      ) : (
-        <div className="sk-approval-page">
+      ) : shopRegistered != "" ? (
+         <div className="sk-approval-page">
 
           <div className="sk-approval-card">
 
@@ -395,8 +378,8 @@ export default function ShopkeeperTopNav() {
 
           </div>
 
-        </div>
-      )}
+        </div> 
+      ) : ( <ShopRegistration></ShopRegistration>)}
     </>
   );
 }
