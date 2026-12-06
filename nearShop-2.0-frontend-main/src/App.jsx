@@ -99,8 +99,8 @@ function App() {
           <Route path="notifications" element={<NotificationsPage />} />
           <Route path="visited-shops" element={<VisitedShops />} />
           <Route path="cart" element={<MyCart />} />
-                              <Route path="about-us" element={<AboutUs />} />
-                                                                      <Route path="contact-us" element={<ContactUs />} />
+                              {/* <Route path="about-us" element={<AboutUs />} /> */}
+                                                                      {/* <Route path="contact-us" element={<ContactUs />} /> */}
 
 
         </Route>
@@ -125,8 +125,8 @@ function App() {
           <Route path="add-products" element={<ShopkeeperAddProduct />} />
           <Route path="stocks" element={<ShopkeeperLowStock />} />
           <Route path="mycustomers" element={<MyCustomers />} />
-                    <Route path="about-us" element={<AboutUs />} />
-                                        <Route path="contact-us" element={<ContactUs />} />
+                    {/* <Route path="about-us" element={<AboutUs />} /> */}
+                                        {/* <Route path="contact-us" element={<ContactUs />} /> */}
 
 
         </Route>
@@ -144,7 +144,7 @@ function App() {
             path="dashboard"
             element={<AdminDashboard/>}
           />
-                              <Route path="about-us" element={<AboutUs />} />
+                              {/* <Route path="about-us" element={<AboutUs />} /> */}
 
         </Route>
         {/* Public route */}

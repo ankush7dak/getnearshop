@@ -10,6 +10,7 @@ import { Capacitor } from "@capacitor/core";
 import { AppLauncher } from "@capacitor/app-launcher";
 const SIZE = 10;
 const STORAGE_KEY = "nearShopSearchPreferences.v2";
+
 const DISTANCES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 50, 100, 200, 400, 500];
 const api = (path) => `${LINKS.API_BASE_URL}${path}`;
 const get = (path, params, signal) => axios.get(api(path), { params, signal, withCredentials: true });
