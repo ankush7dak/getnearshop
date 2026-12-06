@@ -1,19 +1,467 @@
-.overlay{
-  position: fixed;
-  top:0;
-  left:0;
-  width:100%;
-  height:100%;
-  backdrop-filter: blur(6px);
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  z-index:1000;
+/* =========================================
+   MODAL OVERLAY
+========================================= */
+
+.asc-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 20px;
+    background: rgba(15, 23, 42, 0.55);
+
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+
+    animation: asc-fade-in 0.2s ease;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
 }
 
-.modal{
-  background:white;
-  padding:30px;
-  border-radius:10px;
-  width:400px;
+/* =========================================
+   MODAL CONTAINER
+========================================= */
+
+.asc-modal {
+    position: relative;
+
+    width: 100%;
+    max-width: 440px;
+    max-height: 90vh;
+    max-height: 90dvh;
+
+    padding: 26px;
+
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 20px;
+
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+
+    box-sizing: border-box;
+    overflow-y: auto;
+
+    animation: asc-slide-in 0.25s ease;
+}
+
+.asc-modal * {
+    box-sizing: border-box;
+}
+
+/* =========================================
+   HEADER
+========================================= */
+
+.asc-header {
+    position: relative;
+    margin-bottom: 24px;
+}
+
+.asc-header-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 54px;
+    height: 54px;
+    margin-bottom: 16px;
+
+    color: #16a34a;
+    background: #dcfce7;
+    border: 1px solid #bbf7d0;
+    border-radius: 15px;
+
+    font-size: 24px;
+}
+
+.asc-header h2 {
+    margin: 0 0 7px;
+
+    color: #111827;
+    font-size: 23px;
+    font-weight: 750;
+    letter-spacing: -0.5px;
+}
+
+.asc-header p {
+    margin: 0;
+
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* =========================================
+   CLOSE BUTTON
+========================================= */
+
+.asc-close-btn {
+    position: absolute;
+    top: 0;
+    right: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 34px;
+    height: 34px;
+    padding: 0;
+
+    background: #f1f5f9;
+    color: #64748b;
+    border: none;
+    border-radius: 10px;
+
+    font-size: 14px;
+    cursor: pointer;
+
+    transition: background 0.2s, color 0.2s;
+}
+
+.asc-close-btn:hover {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+/* =========================================
+   FORM
+========================================= */
+
+.asc-form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    width: 100%;
+}
+
+.asc-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.asc-form-group label {
+    color: #334155;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.asc-required {
+    color: #ef4444;
+}
+
+.asc-form-group input {
+    width: 100%;
+    min-height: 46px;
+
+    padding: 12px 14px;
+
+    border: 1px solid #dce2e9;
+    border-radius: 10px;
+
+    background: #ffffff;
+    color: #111827;
+
+    font-family: inherit;
+    font-size: 16px;
+
+    outline: none;
+
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.asc-form-group input::placeholder {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.asc-form-group input:focus {
+    border-color: #16a34a;
+    box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.10);
+}
+
+.asc-form-group small {
+    color: #94a3b8;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* =========================================
+   ACTIVE STATUS CARD
+========================================= */
+
+.asc-status-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 16px;
+    padding: 15px;
+
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+
+    cursor: pointer;
+}
+
+.asc-status-content {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.asc-status-content strong {
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.asc-status-content span {
+    color: #64748b;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+/* =========================================
+   TOGGLE SWITCH
+========================================= */
+
+.asc-switch {
+    position: relative;
+
+    width: 46px;
+    height: 26px;
+    flex-shrink: 0;
+}
+
+.asc-switch input {
+    position: absolute;
+    inset: 0;
+
+    width: 100%;
+    height: 100%;
+    margin: 0;
+
+    opacity: 0;
+    cursor: pointer;
+    z-index: 2;
+}
+
+.asc-slider {
+    position: absolute;
+    inset: 0;
+
+    background: #cbd5e1;
+    border-radius: 30px;
+
+    transition: background 0.25s ease;
+}
+
+.asc-slider::before {
+    content: "";
+    position: absolute;
+
+    width: 20px;
+    height: 20px;
+
+    left: 3px;
+    top: 3px;
+
+    background: #ffffff;
+    border-radius: 50%;
+
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15);
+
+    transition: transform 0.25s ease;
+}
+
+.asc-switch input:checked + .asc-slider {
+    background: #16a34a;
+}
+
+.asc-switch input:checked + .asc-slider::before {
+    transform: translateX(20px);
+}
+
+.asc-switch input:focus-visible + .asc-slider {
+    outline: 3px solid #86efac;
+    outline-offset: 3px;
+}
+
+/* =========================================
+   ERROR MESSAGE
+========================================= */
+
+.asc-error {
+    padding: 11px 13px;
+
+    color: #b91c1c;
+    background: #fef2f2;
+
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* =========================================
+   ACTION BUTTONS
+========================================= */
+
+.asc-actions {
+    display: flex;
+    gap: 10px;
+
+    padding-top: 18px;
+    border-top: 1px solid #f1f5f9;
+}
+
+.asc-cancel-btn,
+.asc-save-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 8px;
+    min-height: 44px;
+    padding: 12px 16px;
+
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 650;
+
+    border-radius: 10px;
+    cursor: pointer;
+
+    transition: background 0.2s, transform 0.2s;
+}
+
+.asc-cancel-btn {
+    flex: 1;
+
+    background: #ffffff;
+    color: #475569;
+    border: 1px solid #dce2e9;
+}
+
+.asc-cancel-btn:hover {
+    background: #f1f5f9;
+}
+
+.asc-save-btn {
+    flex: 1.6;
+
+    color: #ffffff;
+    background: #16a34a;
+    border: 1px solid #16a34a;
+
+    box-shadow: 0 4px 10px rgba(22, 163, 74, 0.18);
+}
+
+.asc-save-btn:hover {
+    background: #15803d;
+    border-color: #15803d;
+}
+
+.asc-save-btn:active,
+.asc-cancel-btn:active {
+    transform: scale(0.97);
+}
+
+.asc-modal button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.asc-modal button:focus-visible {
+    outline: 3px solid #86efac;
+    outline-offset: 3px;
+}
+
+/* =========================================
+   ANIMATIONS
+========================================= */
+
+@keyframes asc-fade-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes asc-slide-in {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
+
+@media (max-width: 480px) {
+
+    .asc-overlay {
+        padding: 16px;
+    }
+
+    .asc-modal {
+        padding: 21px;
+        border-radius: 17px;
+    }
+
+    .asc-header h2 {
+        font-size: 21px;
+    }
+
+    .asc-header-icon {
+        width: 48px;
+        height: 48px;
+        font-size: 21px;
+    }
+
+    .asc-actions {
+        gap: 8px;
+    }
+
+    .asc-cancel-btn,
+    .asc-save-btn {
+        padding: 12px 10px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 340px) {
+    .asc-actions {
+        flex-direction: column-reverse;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .asc-overlay,
+    .asc-modal {
+        animation: none;
+    }
+
+    .asc-modal * {
+        transition: none;
+    }
 }

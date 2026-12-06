@@ -1,316 +1,305 @@
+import { useState } from "react";
+import { Capacitor } from "@capacitor/core";
 
-import React from "react";
-import { Link } from "react-router-dom";
 import {
   FaStore,
-  FaInstagram,
-  FaFacebookF,
-  FaLinkedinIn,
-  FaEnvelope,
   FaAndroid,
-  FaArrowUp,
+  FaApple,
+  FaInstagram,
+  FaFacebook,
+  FaLinkedin,
   FaHeart,
-  FaMapMarkerAlt,
-  FaGlobe,
-  FaExternalLinkAlt
+  FaDownload,
+  FaEnvelope,
+  FaPhoneAlt
 } from "react-icons/fa";
+
+import { COMPANY_INFO } from "../../constants/LinksUtility";
+
+import FooterModal from "./FooterModal";
+import ContactUs from "./ContactUs";
+import AboutUs from "./AboutUs";
 
 import "./Footer.css";
 
-const footerSections = [
-  {
-    title: "For Customers",
-    links: [
-      { label: "Discover Nearby Shops", path: "/customer/nearby-shops" },
-      { label: "My Shops", path: "/customer/my-shops" },
-      { label: "My Orders", path: "/customer/orders" },
-      { label: "My Cart", path: "/customer/cart" },
-      { label: "How It Works", path: "/how-it-works" }
-    ]
-  },
-  {
-    title: "For Businesses",
-    links: [
-      { label: "Register Your Shop", path: "/login" },
-      { label: "Shopkeeper Dashboard", path: "/shopkeeper" },
-      { label: "Partner With Us", path: "/partner-with-us" },
-      { label: "Business Support", path: "/contact" }
-    ]
-  },
-  {
-    title: "Help & Support",
-    links: [
-      { label: "About Us", path: "/about" },
-      { label: "Contact Us", path: "/contact" },
-      { label: "Help Centre", path: "/help" },
-      { label: "FAQs", path: "/faq" },
-      { label: "Report an Issue", path: "/report-issue" }
-    ]
-  },
-  {
-    title: "Legal",
-    links: [
-      { label: "Privacy Policy", path: "/privacy-policy" },
-      { label: "Terms & Conditions", path: "/terms-and-conditions" },
-      { label: "Cancellation & Refund", path: "/refund-policy" },
-      { label: "Delivery Policy", path: "/delivery-policy" },
-      { label: "Account Deletion", path: "/delete-account" }
-    ]
-  }
-];
-
 export default function Footer({
-  supportEmail = "",
-  socialLinks = {},
   showDownload = true
 }) {
-  const currentYear = new Date().getFullYear();
 
-  const socialPlatforms = [
-    {
-      name: "Instagram",
-      icon: FaInstagram,
-      url: socialLinks.instagram
-    },
-    {
-      name: "Facebook",
-      icon: FaFacebookF,
-      url: socialLinks.facebook
-    },
-    {
-      name: "LinkedIn",
-      icon: FaLinkedinIn,
-      url: socialLinks.linkedin
-    }
-  ].filter((platform) => platform.url);
+  const [activeModal, setActiveModal] = useState(null);
 
-  const scrollToTop = () => {
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
+  const info = COMPANY_INFO;
+  const year = new Date().getFullYear();
 
-    window.scrollTo({
-      top: 0,
-      behavior: reduceMotion ? "auto" : "smooth"
-    });
+  // Hide app download inside native mobile applications
+  const isNativeApp = Capacitor.isNativePlatform();
+
+  const canShowDownload = showDownload && !isNativeApp;
+
+  // Use configured URL or existing APK path
+  const androidDownloadUrl =
+    info.androidAppUrl || "/downloads/getNearShop.apk";
+
+  const closeModal = () => {
+    setActiveModal(null);
   };
 
   return (
-    <footer className="gns-footer">
+    <>
+      <footer className="gns-footer">
 
-      <div className="gns-footer-container">
+        <div className="gns-footer-container">
 
-        {/* BRAND AND NAVIGATION */}
-
-        <div className="gns-footer-main">
-
-          {/* BRAND SECTION */}
+          {/* BRAND */}
 
           <div className="gns-footer-brand">
 
-            <Link
-              to="/"
-              className="gns-footer-logo"
-              aria-label="GetNearShop home"
-            >
-              <FaStore aria-hidden="true" />
-
-              <span>
-                <span className="gns-brand-green">GETNEAR</span>
-                <span className="gns-brand-white">SHOP</span>
-              </span>
-            </Link>
-
-            <p className="gns-footer-tagline">
-              Your neighbourhood, your marketplace.
-            </p>
-
-            <p className="gns-footer-description">
-              GetNearShop connects customers with local stores.
-              Discover nearby shops, explore products, place
-              orders and support businesses in your neighbourhood.
-            </p>
-
-            <div className="gns-footer-contact">
-
-              <span>
-                <FaMapMarkerAlt aria-hidden="true" />
-                India
-              </span>
-
-              {supportEmail && (
-                <a href={`mailto:${supportEmail}`}>
-                  <FaEnvelope aria-hidden="true" />
-                  {supportEmail}
-                </a>
-              )}
-
-              <a href="https://getnearshop.in">
-                <FaGlobe aria-hidden="true" />
-                getnearshop.in
-              </a>
-
+            <div className="gns-footer-logo">
+              <FaStore />
+              <span>GetNearShop</span>
             </div>
 
-            {/* SOCIAL MEDIA */}
+            <p>
+              Discover nearby shops, explore products
+              and support your local businesses.
+            </p>
 
-            {(socialPlatforms.length > 0 || supportEmail) && (
-              <div className="gns-footer-socials">
+            <p className="gns-footer-tagline">
+              {info.tagline}
+            </p>
 
-                {socialPlatforms.map(({ name, icon: Icon, url }) => (
-                  <a
-                    key={name}
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`GetNearShop on ${name}`}
-                    title={name}
-                  >
-                    <Icon aria-hidden="true" />
-                  </a>
-                ))}
+          </div>
 
-                {supportEmail && (
-                  <a
-                    href={`mailto:${supportEmail}`}
-                    aria-label="Email GetNearShop support"
-                    title="Email support"
-                  >
-                    <FaEnvelope aria-hidden="true" />
-                  </a>
-                )}
+          {/* COMPANY */}
 
-              </div>
+          <div className="gns-footer-section">
+
+            <h3>Company</h3>
+
+            <button
+              type="button"
+              onClick={() => setActiveModal("ABOUT")}
+            >
+              About Us
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveModal("CONTACT")}
+            >
+              Contact Us
+            </button>
+
+          </div>
+
+          {/* SUPPORT */}
+
+          <div className="gns-footer-section">
+
+            <h3>Help & Support</h3>
+
+            <button
+              type="button"
+              onClick={() => setActiveModal("CONTACT")}
+            >
+              Customer Support
+            </button>
+
+            {info.email && (
+              <a href={`mailto:${info.email}`}>
+                <FaEnvelope />
+                Email Us
+              </a>
+            )}
+
+            {info.phone && (
+              <a href={`tel:${info.phone}`}>
+                <FaPhoneAlt />
+                Call Us
+              </a>
             )}
 
           </div>
 
-          {/* FOOTER NAVIGATION LINKS */}
+          {/* DOWNLOAD APP */}
 
-          {footerSections.map((section) => (
-            <nav
-              key={section.title}
-              className="gns-footer-section"
-              aria-label={section.title}
-            >
-              <h3>{section.title}</h3>
+          {canShowDownload && (
 
-              <ul>
-                {section.links.map((link) => (
-                  <li key={link.path}>
-                    <Link to={link.path}>
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+            <div className="gns-footer-section">
 
-            </nav>
-          ))}
+              <h3>Download Our App</h3>
 
-        </div>
+              <p className="gns-footer-app-description">
+                Your nearby shops, now at your fingertips.
+              </p>
 
-        {/* APP DOWNLOAD SECTION */}
+              {/* ANDROID APK DOWNLOAD */}
 
-        {showDownload && (
-          <div className="gns-footer-app-section">
+              <a
+                href={androidDownloadUrl}
+                download="getNearShop.apk"
+                className="gns-footer-download"
+                aria-label="Download GetNearShop Android App"
+              >
 
-            <div className="gns-footer-app-info">
+                <FaAndroid
+                  className="gns-download-platform-icon"
+                />
 
-              <div className="gns-footer-app-icon">
-                <FaAndroid aria-hidden="true" />
-              </div>
+                <div className="gns-download-text">
 
-              <div>
-                <h3>Shop local. Shop smarter.</h3>
+                  <small>Download for</small>
 
-                <p>
-                  Explore neighbourhood stores anytime with
-                  the GetNearShop application.
-                </p>
-              </div>
+                  <strong>Android</strong>
+
+                  <span className="gns-download-label">
+                    Free APK Download
+                  </span>
+
+                </div>
+
+                <FaDownload
+                  className="gns-download-action-icon"
+                />
+
+              </a>
+
+              {/* IOS DOWNLOAD */}
+
+              {info.iosAppUrl && (
+
+                <a
+                  href={info.iosAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="gns-footer-download"
+                  aria-label="Download GetNearShop iOS App"
+                >
+
+                  <FaApple
+                    className="gns-download-platform-icon"
+                  />
+
+                  <div className="gns-download-text">
+                    <small>Download for</small>
+                    <strong>iOS</strong>
+                  </div>
+
+                  <FaDownload
+                    className="gns-download-action-icon"
+                  />
+
+                </a>
+
+              )}
+
+            </div>
+
+          )}
+
+          {/* SOCIAL MEDIA */}
+
+          <div className="gns-footer-section">
+
+            <h3>Follow Us</h3>
+
+            <div className="gns-footer-socials">
+
+              {info.instagram && (
+
+                <a
+                  href={info.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                >
+                  <FaInstagram />
+                </a>
+
+              )}
+
+              {info.facebook && (
+
+                <a
+                  href={info.facebook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                >
+                  <FaFacebook />
+                </a>
+
+              )}
+
+              {info.linkedin && (
+
+                <a
+                  href={info.linkedin}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="LinkedIn"
+                >
+                  <FaLinkedin />
+                </a>
+
+              )}
 
             </div>
 
             <a
-              href="/downloads/getNearShop.apk"
-              className="gns-footer-download"
-              download
+              href={info.website}
+              target="_blank"
+              rel="noopener noreferrer"
             >
-              <FaAndroid aria-hidden="true" />
-
-              <span>
-                <small>Download for</small>
-                <strong>Android</strong>
-              </span>
-
-              <FaExternalLinkAlt
-                className="gns-download-arrow"
-                aria-hidden="true"
-              />
+              getnearshop.in
             </a>
 
           </div>
-        )}
 
-        {/* COPYRIGHT SECTION */}
+        </div>
+
+        {/* COPYRIGHT */}
 
         <div className="gns-footer-bottom">
 
-          <p className="gns-footer-copyright">
-            &copy; {currentYear} GetNearShop.
-            All rights reserved.
-          </p>
+          <span>
+            © {year} GetNearShop. All rights reserved.
+          </span>
 
-          <div className="gns-footer-bottom-links">
-
-            <Link to="/privacy-policy">
-              Privacy
-            </Link>
-
-            <span aria-hidden="true">•</span>
-
-            <Link to="/terms-and-conditions">
-              Terms
-            </Link>
-
-            <span aria-hidden="true">•</span>
-
-            <Link to="/contact">
-              Support
-            </Link>
-
-          </div>
-
-          <button
-            type="button"
-            className="gns-footer-scroll-top"
-            onClick={scrollToTop}
-            aria-label="Scroll to top"
-            title="Back to top"
-          >
-            <FaArrowUp aria-hidden="true" />
-          </button>
+          <span className="gns-footer-made-in">
+            Made with <FaHeart /> in India 🇮🇳
+          </span>
 
         </div>
 
-        {/* MADE IN INDIA */}
+      </footer>
 
-        <div className="gns-footer-made-in">
+      {/* ABOUT US POPUP */}
 
-          <span>Made with</span>
+      {activeModal === "ABOUT" && (
 
-          <FaHeart
-            className="gns-footer-heart"
-            aria-label="love"
-          />
+        <FooterModal
+          title="About GetNearShop"
+          onClose={closeModal}
+        >
+          <AboutUs />
+        </FooterModal>
 
-          <span>in India 🇮🇳</span>
+      )}
 
-        </div>
+      {/* CONTACT US POPUP */}
 
-      </div>
+      {activeModal === "CONTACT" && (
 
-    </footer>
+        <FooterModal
+          title="Contact Us"
+          onClose={closeModal}
+        >
+          <ContactUs />
+        </FooterModal>
+
+      )}
+
+    </>
   );
 }

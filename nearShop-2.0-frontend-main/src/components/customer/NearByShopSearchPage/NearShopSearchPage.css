@@ -1172,3 +1172,201 @@
   .nsp-reopening-message { font-size: 11px; }
   .nsp-profile-reopening .nsp-reopening-message { font-size: 13px; }
 }
+/* =========================================
+   SHOP CARD DIRECTION BUTTON
+========================================= */
+
+.shop-card-near-shop {
+  display: flex;
+  align-items: center;
+  position: relative;
+  gap: 10px;
+}
+
+.shop-card-select {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.shop-main {
+  min-width: 0;
+}
+
+.nsp-direction-button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+  align-self: center;
+
+  gap: 6px;
+  min-width: 68px;
+  min-height: 68px;
+  padding: 10px 8px;
+  margin-right: 12px;
+
+  background: #eff6ff;
+  color: #2563eb;
+
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+
+  -webkit-tap-highlight-color: transparent;
+
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.nsp-direction-button svg {
+  font-size: 26px;
+  flex-shrink: 0;
+}
+
+.nsp-direction-button span {
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.nsp-direction-button:hover {
+  background: #dbeafe;
+  color: #1d4ed8;
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.12);
+}
+
+.nsp-direction-button:active {
+  transform: scale(0.94);
+}
+
+.nsp-direction-button:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+
+.nsp-direction-button:disabled {
+  background: #f3f4f6;
+  border-color: #e5e7eb;
+  color: #9ca3af;
+  cursor: not-allowed;
+  box-shadow: none;
+  transform: none;
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 480px) {
+
+  .shop-card-near-shop {
+    gap: 5px;
+  }
+
+  .nsp-direction-button {
+    min-width: 54px;
+    min-height: 54px;
+    padding: 7px 5px;
+    margin-right: 8px;
+    border-radius: 10px;
+  }
+
+  .nsp-direction-button svg {
+    font-size: 22px;
+  }
+
+  .nsp-direction-button span {
+    font-size: 9px;
+  }
+}
+
+.shop-card-near-shop {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.shop-card-near-shop .shop-card-select {
+  flex: 1 1 0;
+  width: auto !important;
+  min-width: 0;
+}
+
+.shop-card-near-shop .shop-main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Direction Button */
+
+.shop-card-near-shop .nsp-direction-button {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  flex: 0 0 55px;
+  width: 55px;
+  height: 55px;
+
+  padding: 5px;
+  margin: 0 10px 0 0;
+  box-sizing: border-box;
+
+  background: #eff6ff;
+  color: #2563eb !important;
+  border: 1px solid #bfdbfe;
+  border-radius: 12px;
+
+  text-decoration: none;
+  cursor: pointer;
+
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+.nsp-direction-button svg {
+  display: block !important;
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px;
+  min-height: 24px;
+  color: #2563eb !important;
+  flex-shrink: 0;
+}
+
+.nsp-direction-button span {
+  font-size: 9px;
+  font-weight: 600;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+
+.nsp-direction-button:hover {
+  background: #dbeafe;
+}
+
+.nsp-direction-button:active {
+  transform: scale(0.94);
+}
+
+.nsp-direction-button:disabled {
+  background: #f3f4f6;
+  border-color: #e5e7eb;
+  cursor: not-allowed;
+}
+
+.nsp-direction-button:disabled svg,
+.nsp-direction-button:disabled span {
+  color: #9ca3af !important;
+}

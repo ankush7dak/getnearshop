@@ -271,10 +271,11 @@ export default function ShopkeeperAddProduct() {
     event.preventDefault();
     if (savingRef.current || processingRef.current || cameraOpen || showModal) return;
     setNotice(null);
-    const requiredText = [form.name, form.shopSubcategoryName, form.description, form.weight];
+    const requiredText = [form.name, form.shopSubcategoryName, form.description];
     const price = Number(form.price);
     const cost = Number(form.cost);
     const stock = Number(100);
+    const isAvailable = true;
     const invalidNumber = [form.price, form.cost].some((value) => String(value).trim() === "") ||
       !Number.isFinite(price) || price < 0 || !Number.isFinite(cost) || cost < 0 || !Number.isSafeInteger(stock) || stock < 0;
     if (requiredText.some((value) => !value.trim()) || invalidNumber) {
@@ -296,7 +297,8 @@ export default function ShopkeeperAddProduct() {
       const payload = {
         name: form.name.trim(), shopSubcategoryName: form.shopSubcategoryName,
         description: form.description.trim(), price, cost, stock,
-        weight: form.weight.trim(), isAvailable: form.isAvailable,
+        weight: "any", 
+        isAvailable: form.isAvailable,
         productImage: form.productImage,
       };
       const data = new FormData();
@@ -375,7 +377,7 @@ export default function ShopkeeperAddProduct() {
                   <div className="sap-field"><label htmlFor="sap-price">Selling price (₹) *</label><input id="sap-price" type="number" inputMode="decimal" name="price" min="0" step="0.01" value={form.price} onChange={handleChange} placeholder="0.00" required /></div>
                   <div className="sap-field"><label htmlFor="sap-cost">Cost price (₹) *</label><input id="sap-cost" type="number" inputMode="decimal" name="cost" min="0" step="0.01" value={form.cost} onChange={handleChange} placeholder="0.00" required /></div>
                   {/* <div className="sap-field"><label htmlFor="sap-stock">Stock quantity *</label><input id="sap-stock" type="number" inputMode="numeric" name="stock" min="0" step="1" value={form.stock} onChange={handleChange} placeholder="0" required /></div> */}
-                  <div className="sap-field"><label htmlFor="sap-weight">Weight / size *</label><input id="sap-weight" name="weight" value={form.weight} onChange={handleChange} placeholder="e.g. 500 g / 1 kg" required /></div>
+                  {/* <div className="sap-field"><label htmlFor="sap-weight">Weight / size *</label><input id="sap-weight" name="weight" value={form.weight} onChange={handleChange} placeholder="e.g. 500 g / 1 kg" required /></div> */}
                   <div className="sap-field full"><label htmlFor="sap-description">Product description *</label><textarea id="sap-description" name="description" rows={4} value={form.description} onChange={handleChange} placeholder="Describe your product…" required /></div>
                 </div>
               </section>

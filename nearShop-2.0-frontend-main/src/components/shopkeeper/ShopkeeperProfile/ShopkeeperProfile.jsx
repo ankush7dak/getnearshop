@@ -859,6 +859,11 @@ import Loading from "../../Loading/Loading";
 
 import { useCustomer } from "../../customer/CustomerContext/CustomerContext";
 import { compressImage } from "../../../Utils/imageCompression";
+
+import { Capacitor } from "@capacitor/core";
+import { Filesystem, Directory } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
+import { Clipboard } from "@capacitor/clipboard";
 const INITIAL_PROFILE = {
   ownerName: "",
   email: "",
@@ -1207,59 +1212,200 @@ setImageUrl(newLogoUrl);
   };
 
   const displayedImage = imagePreview || imageUrl;
-
+const isNativeApp = Capacitor.isNativePlatform();
   // This route must be implemented in the customer-facing app as /s/:publicCode.
   // In production, return publicCode from getShopProfile instead of exposing the DB ID.
-  const shopPublicUrl = profile.publicCode
-    ? `${window.location.origin}/api/shop/addNewCustomer/${encodeURIComponent(profile.publicCode)}`
-    : "";
+  const shopPublicUrl = 
+  `${LINKS.VITE_APP_URL}/api/shop/addNewCustomer/${encodeURIComponent(
+      profile.publicCode
+    )}`;
+ // Generate QR file name
+const getQRFileName = () => {
+  const shopName = (profile.shopName || "shop")
+    .replace(/[^a-z0-9]/gi, "-");
 
-  const handleDownloadShopQR = () => {
-    const canvas = qrCanvasRef.current?.querySelector("canvas");
-    if (!canvas) {
-      setError("QR code is not ready yet.");
+  return `${shopName}-${profile.shopId}-QR.png`;
+};
+
+// Get QR image from canvas
+const getQRImage = () => {
+  const canvas = qrCanvasRef.current?.querySelector("canvas");
+
+  if (!canvas) {
+    throw new Error("QR code is not ready yet.");
+  }
+
+  return canvas.toDataURL("image/png");
+};
+
+// Download QR code
+const handleDownloadShopQR = async () => {
+  setError("");
+  setSuccess("");
+
+  try {
+    const imageData = getQRImage();
+    const fileName = getQRFileName();
+
+    if (isNativeApp) {
+      // Remove Base64 image prefix
+      const base64Data = imageData.split(",")[1];
+
+      if (
+        Capacitor.getPlatform() === "android"
+      ) {
+        const permission = await Filesystem.checkPermissions();
+
+        if (permission.publicStorage !== "granted") {
+          await Filesystem.requestPermissions();
+        }
+      }
+
+      await Filesystem.writeFile({
+        path: `GetNearShop/${fileName}`,
+        data: base64Data,
+        directory: Directory.Documents,
+        recursive: true,
+      });
+
+      setSuccess(
+        `QR downloaded successfully! Check Documents/GetNearShop/${fileName}`
+      );
+
+    } else {
+      // Website download
+      const downloadLink = document.createElement("a");
+
+      downloadLink.href = imageData;
+      downloadLink.download = fileName;
+
+      document.body.appendChild(downloadLink);
+      downloadLink.click();
+      downloadLink.remove();
+
+      setSuccess("QR downloaded successfully!");
+    }
+
+  } catch (err) {
+    console.error("QR download error:", err);
+
+    setError(
+      err.message || "Unable to download QR code."
+    );
+  }
+};
+
+// Share actual QR image
+const handleShareShopQR = async () => {
+  setError("");
+  setSuccess("");
+
+  if (!shopPublicUrl) return;
+
+  try {
+    const imageData = getQRImage();
+    const fileName = getQRFileName();
+
+    if (isNativeApp) {
+      const base64Data = imageData.split(",")[1];
+
+      // Save temporary QR image in cache
+      const result = await Filesystem.writeFile({
+        path: fileName,
+        data: base64Data,
+        directory: Directory.Cache,
+      });
+
+      // Open native Android share dialog
+      await Share.share({
+        title: `${profile.shopName} - GetNearShop`,
+        text: `Scan this QR code to join ${profile.shopName} on GetNearShop.\n${shopPublicUrl}`,
+        files: [result.uri],
+        dialogTitle: "Share Shop QR",
+      });
+
+    } else {
+      // Website sharing
+      const response = await fetch(imageData);
+      const blob = await response.blob();
+
+      const file = new File(
+        [blob],
+        fileName,
+        { type: "image/png" }
+      );
+
+      const shareData = {
+        title: `${profile.shopName} - GetNearShop`,
+        text: `Join ${profile.shopName} on GetNearShop`,
+        files: [file],
+      };
+
+      if (
+        navigator.share &&
+        navigator.canShare?.(shareData)
+      ) {
+        await navigator.share(shareData);
+
+      } else if (navigator.share) {
+        await navigator.share({
+          title: `${profile.shopName} - GetNearShop`,
+          text: `Join ${profile.shopName} on GetNearShop`,
+          url: shopPublicUrl,
+        });
+
+      } else {
+        await handleCopyShopLink();
+      }
+    }
+
+  } catch (err) {
+    const message = err?.message || "";
+
+    if (
+      err?.name === "AbortError" ||
+      /cancel/i.test(message)
+    ) {
       return;
     }
 
-    const downloadLink = document.createElement("a");
-    downloadLink.href = canvas.toDataURL("image/png");
-    downloadLink.download = `${(profile.shopName || "shop").replace(/[^a-z0-9]/gi, "-")}-QR.png`;
-    downloadLink.click();
-  };
+    console.error("QR sharing error:", err);
 
-  const handleShareShopQR = async () => {
-    if (!shopPublicUrl) return;
+    setError(
+      message || "Unable to share shop QR."
+    );
+  }
+};
 
-    try {
-      if (navigator.share) {
-        await navigator.share({
-          title: `${profile.shopName} on GetNearShop`,
-          text: `Visit ${profile.shopName} on GetNearShop`,
-          url: shopPublicUrl,
-        });
-      } else if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shopPublicUrl);
-        setSuccess("Shop link copied. You can share it with your customers.");
-      } else {
-        window.prompt("Copy your shop link:", shopPublicUrl);
-      }
-    } catch (shareError) {
-      if (shareError.name !== "AbortError") {
-        setError("Unable to share the shop link. Please try again.");
-      }
-    }
-  };
+// Copy shop link
+const handleCopyShopLink = async () => {
+  setError("");
+  setSuccess("");
 
-  const handleCopyShopLink = async () => {
-    if (!shopPublicUrl) return;
-    try {
+  if (!shopPublicUrl) return;
+
+  try {
+    if (isNativeApp) {
+      await Clipboard.write({
+        string: shopPublicUrl,
+      });
+
+    } else if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(shopPublicUrl);
-      setSuccess("Shop link copied successfully.");
-      setError("");
-    } catch (copyError) {
+
+    } else {
       window.prompt("Copy your shop link:", shopPublicUrl);
+      return;
     }
-  };
+
+    setSuccess("Shop link copied successfully!");
+
+  } catch (err) {
+    console.error("Copy link error:", err);
+
+    setError("Unable to copy shop link.");
+  }
+};
 
   return (
     <div className="shop-profile-page">
@@ -1413,7 +1559,7 @@ setImageUrl(newLogoUrl);
                 <span>Scan to visit our store</span>
               </div>
 
-              <div className="shop-qr-actions">
+              {/* <div className="shop-qr-actions">
                 <button type="button" className="shop-qr-primary-btn" onClick={handleDownloadShopQR}>
                   <FaDownload /> Download QR
                 </button>
@@ -1424,7 +1570,44 @@ setImageUrl(newLogoUrl);
                   <FaCopy /> Copy Link
                 </button>
                 <p className="shop-qr-url" title={shopPublicUrl}>{shopPublicUrl}</p>
-              </div>
+              </div> */}
+              <div className="shop-qr-actions">
+
+  <button
+    type="button"
+    className="shop-qr-primary-btn"
+    onClick={handleDownloadShopQR}
+    disabled={!shopPublicUrl}
+  >
+    <FaDownload /> Download QR
+  </button>
+
+  <button
+    type="button"
+    className="shop-qr-secondary-btn"
+    onClick={handleShareShopQR}
+    disabled={!shopPublicUrl}
+  >
+    <FaShareAlt /> Share QR
+  </button>
+
+  <button
+    type="button"
+    className="shop-qr-secondary-btn"
+    onClick={handleCopyShopLink}
+    disabled={!shopPublicUrl}
+  >
+    <FaCopy /> Copy Link
+  </button>
+
+  <p
+    className="shop-qr-url"
+    title={shopPublicUrl}
+  >
+    {shopPublicUrl}
+  </p>
+
+</div>
             </div>
           ) : (
             <p className="profile-section-note">

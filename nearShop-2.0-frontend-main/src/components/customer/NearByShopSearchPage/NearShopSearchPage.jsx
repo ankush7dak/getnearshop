@@ -1,12 +1,13 @@
 import { useEffect, useState, useRef, useCallback } from "react";
-import { FaStar, FaStore, FaSearch, FaShoppingCart, FaSyncAlt, FaArrowLeft, FaPhoneAlt, FaMapMarkerAlt, FaClock, FaTruck } from "react-icons/fa";
+import { FaStar, FaStore, FaSearch, FaShoppingCart, FaSyncAlt, FaArrowLeft, FaPhoneAlt, FaMapMarkerAlt, FaClock, FaTruck ,FaDirections} from "react-icons/fa";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { LINKS } from "../../../constants/LinksUtility";
 import "./NearShopSearchPage.css";
 import { QRCodeSVG } from "qrcode.react";
 import useBackButton from "../../../hooks/useBackButton";
-
+import { Capacitor } from "@capacitor/core";
+import { AppLauncher } from "@capacitor/app-launcher";
 const SIZE = 10;
 const STORAGE_KEY = "nearShopSearchPreferences.v2";
 const DISTANCES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 50, 100, 200, 400, 500];
@@ -22,6 +23,68 @@ const money = (v) => validNumber(v) && Number(v) >= 0 ? `₹${Number(v).toFixed(
 function phoneHref(value) {
   const phone = String(value ?? "").trim().replace(/[\s().-]/g, "");
   return /^\+?\d{7,15}$/.test(phone) ? `tel:${phone}` : null;
+}
+
+function getGoogleMapsDirectionUrl(shop) {
+
+  if (
+    !validNumber(shop?.latitude) ||
+    !validNumber(shop?.longitude)
+  ) {
+    return null;
+  }
+
+  const latitude = Number(shop.latitude);
+  const longitude = Number(shop.longitude);
+
+  if (
+    Math.abs(latitude) > 90 ||
+    Math.abs(longitude) > 180
+  ) {
+    return null;
+  }
+
+  const destination = encodeURIComponent(
+    `${latitude},${longitude}`
+  );
+
+  return `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
+}
+async function openShopDirections(e, shop) {
+
+  e.stopPropagation();
+
+  // Allow normal anchor navigation on website
+  if (!Capacitor.isNativePlatform()) {
+    return;
+  }
+
+  e.preventDefault();
+
+  const url = getGoogleMapsDirectionUrl(shop);
+
+  if (!url) {
+    alert("Shop location is unavailable.");
+    return;
+  }
+
+  try {
+
+    const { completed } = await AppLauncher.openUrl({
+      url
+    });
+
+    if (!completed) {
+      throw new Error("Unable to launch Google Maps");
+    }
+
+  } catch (error) {
+
+    console.error("Google Maps error:", error);
+
+    alert("Unable to open directions. Please try again.");
+
+  }
 }
 function formatTime(value) {
   const match = /^(\d{2}):(\d{2})/.exec(String(value ?? ""));
@@ -581,7 +644,118 @@ useBackButton(selected !== null, back);
         <div className="section-heading"><p>Choose a shop to explore its products.</p><span className="result-count">{loadingShops ? "Loading…" : `${shops.length} on this page`}</span></div>
         <ErrorNotice message={shopError} retry={reload} />
         {loadingShops ? <p className="products-loading" role="status">{locating ? "Getting your location…" : "Loading shops…"}</p> : location && !shopError && shops.length === 0 ? <div className="nearshop-empty"><FaStore /><h3>No shops found</h3><p>Try another search, distance or previous page.</p></div> : null}
-        {location && !loadingShops && !shopError && <div className="shop-card-grid">{shops.map(shop => { const distance = distanceKm(location, shop); return <article key={shop.id} className="shop-card-near-shop"><button type="button" className="shop-card-select" onClick={() => selectShop(shop)}><span className="shop-avatar"><SafeImage src={shop.logoUrl || shop.logo_url} alt="" fallback={<FaStore aria-hidden="true" />} /></span><span className="shop-main"><span className="shop-title-row"><span className="shop-name">{shop.shopName || "Unnamed shop"}</span><span className={`shop-status ${active(shop) ? "open" : "closed"}`}>{active(shop) ? "Open" : "Closed"}</span></span><span className="category">{shop.categoryName || "Local store"}</span><span className="shop-meta"><span className="rating"><FaStar aria-hidden="true" />{shop.rating ?? "New"}</span>{distance !== null && <span className="distance">{distance} km away</span>}</span><ShopReopeningInfo shop={shop} now={now} /></span></button></article>; })}</div>}
+        {/* {location && !loadingShops && !shopError && <div className="shop-card-grid">{shops.map(shop => { const distance = distanceKm(location, shop); return <article key={shop.id} className="shop-card-near-shop"><button type="button" className="shop-card-select" onClick={() => selectShop(shop)}><span className="shop-avatar"><SafeImage src={shop.logoUrl || shop.logo_url} alt="" fallback={<FaStore aria-hidden="true" />} /></span><span className="shop-main"><span className="shop-title-row"><span className="shop-name">{shop.shopName || "Unnamed shop"}</span><span className={`shop-status ${active(shop) ? "open" : "closed"}`}>{active(shop) ? "Open" : "Closed"}</span></span><span className="category">{shop.categoryName || "Local store"}</span><span className="shop-meta"><span className="rating"><FaStar aria-hidden="true" />{shop.rating ?? "New"}</span>{distance !== null && <span className="distance">{distance} km away</span>}</span><ShopReopeningInfo shop={shop} now={now} /></span></button></article>; })}</div>} */}
+        {location && !loadingShops && !shopError && (
+  <div className="shop-card-grid">
+
+    {shops.map(shop => {
+
+      const distance = distanceKm(location, shop);
+      const directionUrl = getGoogleMapsDirectionUrl(shop);
+
+      return (
+        <article
+          key={shop.id}
+          className="shop-card-near-shop"
+        >
+
+          {/* SHOP CARD CONTENT */}
+
+          <button
+            type="button"
+            className="shop-card-select"
+            onClick={() => selectShop(shop)}
+          >
+
+            <span className="shop-avatar">
+              <SafeImage
+                src={shop.logoUrl || shop.logo_url}
+                alt=""
+                fallback={<FaStore aria-hidden="true" />}
+              />
+            </span>
+
+            <span className="shop-main">
+
+              <span className="shop-title-row">
+
+                <span className="shop-name">
+                  {shop.shopName || "Unnamed shop"}
+                </span>
+
+                <span
+                  className={`shop-status ${
+                    active(shop) ? "open" : "closed"
+                  }`}
+                >
+                  {active(shop) ? "Open" : "Closed"}
+                </span>
+
+              </span>
+
+              <span className="category">
+                {shop.categoryName || "Local store"}
+              </span>
+
+              <span className="shop-meta">
+
+                <span className="rating">
+                  <FaStar aria-hidden="true" />
+                  {shop.rating ?? "New"}
+                </span>
+
+                {distance !== null && (
+                  <span className="distance">
+                    {distance} km away
+                  </span>
+                )}
+
+              </span>
+
+              <ShopReopeningInfo
+                shop={shop}
+                now={now}
+              />
+
+            </span>
+
+          </button>
+
+          {/* GOOGLE MAPS DIRECTION BUTTON */}
+
+          {directionUrl ? (
+            <a
+              className="nsp-direction-button"
+              href={directionUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={(e) => openShopDirections(e, shop)}
+              title={`Get directions to ${shop.shopName || "shop"}`}
+              aria-label={`Get directions to ${shop.shopName || "shop"}`}
+            >
+              <FaDirections aria-hidden="true" />
+
+              <span>Directions</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              className="nsp-direction-button"
+              disabled
+              title="Shop location unavailable"
+            >
+              <FaDirections aria-hidden="true" />
+
+              <span>Unavailable</span>
+            </button>
+          )}
+
+        </article>
+      );
+    })}
+
+  </div>
+)}
         {location && <nav className="shop-pagination" aria-label="Shop pages"><button type="button" disabled={shopPage === 0 || loadingShops} onClick={() => setShopPage(p => Math.max(0, p - 1))}>Previous</button><span>Page {shopPage + 1}</span><button type="button" disabled={!moreShops || loadingShops || !!shopError} onClick={() => setShopPage(p => p + 1)}>Next</button></nav>}
       </section>
     </> : <section className="product-container" aria-label="Shop products">
