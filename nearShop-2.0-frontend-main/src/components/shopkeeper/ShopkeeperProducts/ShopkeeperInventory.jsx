@@ -345,7 +345,7 @@ export default function ShopkeeperInventoryPro() {
       item.price,
       item.cost,
       item.stock,
-      item.isAvailable ? "Available" : "Unavailable",
+      "Available",
       item.description || ""
     ]);
 
@@ -595,7 +595,7 @@ export default function ShopkeeperInventoryPro() {
 
           {/* Stock */}
 
-          <div className="product-stock-row">
+          {/* <div className="product-stock-row">
             <div className="stock-info">
               <span className="stock-label">
                 Available Stock
@@ -614,16 +614,16 @@ export default function ShopkeeperInventoryPro() {
               ) : (
                 <strong>{stock} units</strong>
               )}
-            </div>
+            </div> */}
 
-            <span className={`stock-badge ${stockStatus}`}>
-              {stockStatus === "out"
-                ? "Out of Stock"
-                : stockStatus === "low"
-                  ? "Low Stock"
-                  : "In Stock"}
-            </span>
-          </div>
+              {/* <span className={`stock-badge ${stockStatus}`}>
+                {stockStatus === "out"
+                  ? "Out of Stock"
+                  : stockStatus === "low"
+                    ? "Low Stock"
+                    : "In Stock"}
+              </span>
+            </div> */}
 
           {/* Description */}
 

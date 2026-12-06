@@ -168,7 +168,7 @@ const Login = () => {
 
   return (
     <div className="auth-container">
-      <AppUpdateManager></AppUpdateManager>
+      {/* <AppUpdateManager></AppUpdateManager> */}
       {loading && <Loading />}
       <form
         onSubmit={handleLogin}

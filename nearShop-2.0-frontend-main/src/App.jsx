@@ -45,6 +45,7 @@ import AdminNavbar from './components/Admin/AdminNavbar';
 import Footer from './components/Footer/Footer';
 
 import { BackButtonProvider } from './contexts/authcontext/BackButtonContext';
+import AppUpdateManager from './components/AppUpdateManager/AppUpdateManager';
 
 function App() {
   const userRole = localStorage.getItem('role');
@@ -75,7 +76,8 @@ function App() {
 
   return (
     // <Router>
-    <BackButtonProvider>    <CustomerProvider>
+    <BackButtonProvider>    <CustomerProvider> 
+      <AppUpdateManager></AppUpdateManager>
       <Routes>
 
         {/* Protected route */}

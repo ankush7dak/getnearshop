@@ -561,7 +561,7 @@ const back = () => {
 
 // Return to shop listing on Android back button
 useBackButton(selected !== null, back);
-
+ const openCart= () => navigate("/customer/cart");
   const loadingShops = locating || shopPending || (!!location && shopLoading);
   const count = Object.values(cart).reduce((sum, v) => sum + (validNumber(v) && Number(v) > 0 ? Number(v) : 0), 0);
   return <main className="nearshop-page">
@@ -610,9 +610,9 @@ useBackButton(selected !== null, back);
                 {product.description && <p className="product-description">{product.description}</p>}
                 <p className="product-price">{money(product.price)}</p>
                 <span className={`nsp-status ${available ? "is-open" : "is-closed"}`}>
-                  {available ? "Available" : validNumber(product.stock) && Number(product.stock) <= 0 ? "Out of stock" : "Unavailable"}
+                  {/* {available ? "Available" : validNumber(product.stock) && Number(product.stock) <= 0 ? "Out of stock" : "Unavailable"} */}
                 </span>
-                {available && validNumber(product.stock) && Number(product.stock) <= 5 && <p className="nsp-low-stock">Only {product.stock} left</p>}
+                {/* {available && validNumber(product.stock) && Number(product.stock) <= 5 && <p className="nsp-low-stock">Only {product.stock} left</p>} */}
               </div>
               <div className="cart-controls">
                 {qty > 0 ? <>
@@ -629,6 +629,29 @@ useBackButton(selected !== null, back);
       {!productsLoading && !productPending && !productError && products.length === 0 && <div className="nearshop-empty product-empty"><FaSearch /><h3>No products found</h3><p>Try another search or category.</p></div>}
       {hasMore && !productPending && !productError && <div ref={sentinel} className="product-sentinel"><button type="button" className="cart-summary-button secondary" disabled={productsLoading} onClick={() => loadProducts(productSession.current)}>Load more products</button></div>}
       {!hasMore && !productsLoading && !productPending && !productError && products.length > 0 && <p className="products-end">You have reached the end of the products.</p>}
+      <div className="nsp-profile-actions">
+
+        <button
+          type="button"
+          className="cart-summary-button secondary"
+          onClick={back}
+          disabled={cartBusy}
+        >
+          <FaArrowLeft aria-hidden="true" />
+          Explore shops
+        </button>
+
+        <button
+          type="button"
+          className="cart-summary-button"
+          onClick={openCart}
+          disabled={cartBusy}
+        >
+          <FaShoppingCart aria-hidden="true" />
+          My Cart{count > 0 ? ` (${count})` : ""}
+        </button>
+
+      </div>
     </section>}
   </main>;
 }
