@@ -536,3 +536,218 @@
     transition: none;
   }
 }
+
+
+/* ========================================
+   NAVBAR LAYOUT IMPROVEMENTS
+======================================== */
+
+.sk-topnav {
+  width: 100%;
+  min-height: 64px;
+
+  position: sticky;
+  top: 0;
+
+  box-sizing: border-box;
+}
+
+.sk-topnav-left {
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.shop-status-container {
+  margin-right: 0;
+}
+
+
+/* ========================================
+   SHOP STATUS WRAPPER
+======================================== */
+
+.sk-status-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  min-width: 0;
+}
+
+
+/* ========================================
+   EXPECTED REOPENING TIME
+======================================== */
+
+.sk-reopen-info {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+
+  min-width: 0;
+  max-width: 280px;
+
+  padding: 7px 10px;
+
+  background: #fff7ed;
+  color: #c2410c;
+
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+
+  text-align: left;
+  cursor: pointer;
+
+  transition: background 0.2s,
+              border-color 0.2s;
+}
+
+.sk-reopen-info:hover {
+  background: #ffedd5;
+  border-color: #fdba74;
+}
+
+.sk-reopen-info:focus-visible {
+  outline: 2px solid #fb923c;
+  outline-offset: 2px;
+}
+
+.sk-reopen-clock {
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+.sk-reopen-text {
+  min-width: 0;
+
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.sk-reopen-edit {
+  font-size: 10px;
+  flex-shrink: 0;
+
+  margin-left: 3px;
+  opacity: 0.8;
+}
+
+.sk-reopen-info:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+
+/* ========================================
+   REOPENING TIME PASSED
+======================================== */
+
+.sk-reopen-info.overdue {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+
+/* ========================================
+   TABLET RESPONSIVENESS
+======================================== */
+
+@media (max-width: 900px) {
+
+  .sk-status-wrapper {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+
+  .sk-reopen-info {
+    max-width: 240px;
+    padding: 4px 7px;
+  }
+
+}
+
+
+/* ========================================
+   MOBILE RESPONSIVENESS
+======================================== */
+
+@media (max-width: 600px) {
+
+  .sk-topnav {
+    position: sticky;
+    top: 0;
+    width: 100%;
+
+    padding: 9px 12px;
+    gap: 10px;
+
+    align-items: center;
+  }
+
+  .sk-status-wrapper {
+    gap: 5px;
+  }
+
+  .sk-reopen-info {
+    max-width: 170px;
+
+    padding: 4px 6px;
+    gap: 4px;
+
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .sk-reopen-clock {
+    font-size: 10px;
+  }
+
+  .sk-reopen-edit {
+    font-size: 9px;
+  }
+
+  .sk-shop-identity {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .sk-topnav .shopname {
+    font-size: 13px;
+  }
+
+}
+
+
+@media (max-width: 360px) {
+
+  .sk-topnav {
+    padding: 8px;
+    gap: 6px;
+  }
+
+  .sk-reopen-info {
+    max-width: 125px;
+    font-size: 9px;
+  }
+
+  .sk-topnav .shopname {
+    font-size: 12px;
+  }
+
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+
+  .sk-reopen-info {
+    transition: none;
+  }
+
+}

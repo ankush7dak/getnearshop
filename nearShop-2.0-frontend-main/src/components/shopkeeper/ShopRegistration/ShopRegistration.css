@@ -1,181 +1,683 @@
-/* ============================= */
-/* SHOP FORM CONTAINER */
-/* ============================= */
+/* =========================================
+   SHOP REGISTRATION - BASE
+========================================= */
+
+.shop-form-container,
+.shop-form-container *,
+.map-modal,
+.map-modal * {
+  box-sizing: border-box;
+}
+
+/* =========================================
+   SHOP FORM CONTAINER
+========================================= */
 
 .shop-form-container {
+  width: calc(100% - 32px);
   max-width: 750px;
-  margin: 40px auto;
+  min-width: 0;
+
+  margin: 30px auto;
   padding: 30px;
+
   background: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
 }
 
 .shop-form-container h2 {
   text-align: center;
-  margin-bottom: 25px;
-  font-weight: 600;
+  margin: 0 0 28px;
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
 }
 
-/* ============================= */
-/* FORM ELEMENTS */
-/* ============================= */
+.shop-form {
+  width: 100%;
+  min-width: 0;
+}
 
-.form-group {
+/* =========================================
+   FORM GROUP
+========================================= */
+
+.shop-form .form-group {
   display: flex;
   flex-direction: column;
+
+  gap: 6px;
   margin-bottom: 18px;
+  min-width: 0;
 }
 
-.form-group label {
+.shop-form .form-group label {
   font-weight: 600;
-  margin-bottom: 6px;
   font-size: 14px;
+  color: #374151;
 }
+
+.shop-form .form-group small {
+  font-size: 12px;
+  color: #64748b;
+}
+
+/* =========================================
+   FORM INPUTS
+========================================= */
 
 .shop-form input,
 .shop-form textarea,
 .shop-form select {
+  display: block;
+
   width: 100%;
-  padding: 10px 12px;
-  border-radius: 6px;
-  border: 1px solid #dcdcdc;
+  min-width: 0;
+  min-height: 44px;
+
+  padding: 11px 13px;
+
+  background: #ffffff;
+  color: #111827;
+
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+
+  font-family: inherit;
   font-size: 14px;
-  transition: 0.2s ease;
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.shop-form input::placeholder,
+.shop-form textarea::placeholder {
+  color: #9ca3af;
 }
 
 .shop-form input:focus,
 .shop-form textarea:focus,
 .shop-form select:focus {
-  border-color: #0d6efd;
+  border-color: #16a34a;
   outline: none;
-  box-shadow: 0 0 0 2px rgba(13, 110, 253, 0.15);
+
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.12);
 }
 
-/* ============================= */
-/* ROWS */
-/* ============================= */
+.shop-form textarea {
+  min-height: 100px;
+  max-height: 300px;
+  resize: vertical;
+}
 
-.row,
-.time-row {
+/* Read-only fields */
+
+.shop-form input[readonly] {
+  background: #f3f4f6;
+  color: #6b7280;
+  cursor: default;
+}
+
+.shop-form input[readonly]:focus {
+  border-color: #d1d5db;
+  box-shadow: none;
+}
+
+/* Disabled fields */
+
+.shop-form input:disabled,
+.shop-form select:disabled,
+.shop-form textarea:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Time inputs */
+
+.shop-form input[type="time"] {
+  appearance: auto;
+  -webkit-appearance: auto;
+  min-width: 0;
+}
+
+/* =========================================
+   FORM ROWS
+========================================= */
+
+.shop-form .row,
+.shop-form .time-row {
   display: flex;
+  align-items: flex-start;
   gap: 15px;
-}
-
-.row .form-group,
-.time-row .form-group {
-  flex: 1;
-}
-
-/* ============================= */
-/* BUTTONS */
-/* ============================= */
-
-.shop-form button {
   width: 100%;
-  padding: 12px;
-  background-color: #0d6efd;
-  color: white;
+  min-width: 0;
+}
+
+.shop-form .row > .form-group,
+.shop-form .time-row > .form-group {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* =========================================
+   FILE INPUT
+========================================= */
+
+.shop-form input[type="file"] {
+  padding: 8px;
+
+  border: 1px dashed #9ca3af;
+  background: #f9fafb;
+  cursor: pointer;
+}
+
+.shop-form input[type="file"]::file-selector-button {
+  padding: 9px 12px;
+  margin-right: 10px;
+
   border: none;
   border-radius: 6px;
+
+  background: #dcfce7;
+  color: #15803d;
+
+  font-weight: 600;
   cursor: pointer;
-  font-weight: 500;
-  transition: 0.2s ease;
 }
 
-.shop-form button:hover {
-  background-color: #0b5ed7;
+.shop-form input[type="file"]::file-selector-button:hover {
+  background: #bbf7d0;
 }
 
-.map-button {
-  background-color: #198754 !important;
+/* =========================================
+   BUTTONS
+========================================= */
+
+.shop-form button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 16px;
+
+  background: #16a34a;
+  color: #ffffff;
+
+  border: none;
+  border-radius: 9px;
+
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition:
+    background 0.2s ease,
+    transform 0.15s ease;
 }
 
-.map-button:hover {
-  background-color: #157347 !important;
+.shop-form button:hover:not(:disabled) {
+  background: #15803d;
 }
 
-/* ============================= */
-/* MAP MODAL */
-/* ============================= */
+.shop-form button:active:not(:disabled) {
+  transform: scale(0.99);
+}
+
+.shop-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.shop-form button:focus-visible,
+.map-header button:focus-visible {
+  outline: 3px solid rgba(22, 163, 74, 0.3);
+  outline-offset: 3px;
+}
+
+/* Map selection button */
+
+.shop-form .map-button {
+  background: #f0fdf4;
+  color: #15803d;
+
+  border: 1px solid #86efac;
+}
+
+.shop-form .map-button:hover:not(:disabled) {
+  background: #dcfce7;
+}
+
+/* =========================================
+   MAP MODAL OVERLAY
+========================================= */
 
 .map-modal {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.6);
+  inset: 0;
+
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 2000;
+
+  padding: 16px;
+
+  padding-top: max(16px, env(safe-area-inset-top));
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  z-index: 3000;
+
+  animation: shop-modal-fade-in 0.2s ease;
 }
 
-.map-container {
-  background: #ffffff;
-  padding: 20px;
-  width: 85%;
+/* =========================================
+   MAP CONTAINER
+========================================= */
+
+.map-modal .map-container {
+  position: relative;
+
+  width: 100%;
   max-width: 900px;
-  border-radius: 12px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+  max-height: 90vh;
+  max-height: 90dvh;
+
+  padding: 20px;
+
+  background: #ffffff;
+  border-radius: 16px;
+
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+
+  overflow-y: auto;
+  isolation: isolate;
 }
 
-.map-header {
+/* =========================================
+   MAP HEADER
+========================================= */
+
+.map-container .map-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12px;
+
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
-.map-header h3 {
+.map-container .map-header h3 {
   margin: 0;
+  min-width: 0;
+
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
 }
 
-.map-header button {
-  width: auto !important;
-  padding: 6px 12px;
-  background: #dc3545;
-  border-radius: 6px;
+.map-container .map-header button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  flex-shrink: 0;
+  width: auto;
+  min-height: 36px;
+
+  padding: 8px 12px;
+
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+
+  background: #fef2f2;
+  color: #dc2626;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
 }
 
-.map-header button:hover {
-  background: #bb2d3b;
+.map-container .map-header button:hover {
+  background: #fee2e2;
 }
 
-/* ============================= */
-/* FIX LEAFLET SEARCH BOX */
-/* ============================= */
+/* =========================================
+   LEAFLET MAP
+========================================= */
 
-/* Prevent your form styles from breaking leaflet search */
-.leaflet-control-container input {
-  width: auto !important;
-  margin-bottom: 0 !important;
+.map-container .leaflet-container {
+  width: 100%;
+  height: min(450px, 60vh) !important;
+  height: min(450px, 60dvh) !important;
+
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+
+  background: #f1f5f9;
+  z-index: 0;
 }
 
-.leaflet-control-geosearch form {
-  display: flex;
+/* =========================================
+   LEAFLET SEARCH CONTROL
+========================================= */
+
+.map-container .leaflet-control-geosearch {
+  max-width: calc(100% - 24px);
+  z-index: 800;
 }
 
-.leaflet-control-geosearch input {
-  padding: 6px 10px !important;
-  border-radius: 6px !important;
-  border: 1px solid #ccc !important;
-  font-size: 14px !important;
-  width: 220px !important;
+.map-container .leaflet-control-geosearch form {
+  box-sizing: border-box;
+  max-width: 100%;
 }
 
-/* ============================= */
-/* RESPONSIVE */
-/* ============================= */
+.map-container .leaflet-control-geosearch input {
+  box-sizing: border-box;
 
-@media (max-width: 768px) {
-  .row,
-  .time-row {
-    flex-direction: column;
+  width: 100%;
+  min-width: 0;
+
+  margin: 0;
+  padding: 8px 10px;
+
+  font-size: 14px;
+  outline: none;
+}
+
+.map-container .leaflet-control-geosearch .results {
+  max-height: 180px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.map-container .leaflet-control-geosearch .results > * {
+  white-space: normal;
+}
+
+/* =========================================
+   MODAL ANIMATION
+========================================= */
+
+@keyframes shop-modal-fade-in {
+  from {
+    opacity: 0;
   }
 
-  .map-container {
-    width: 95%;
+  to {
+    opacity: 1;
+  }
+}
+
+/* =========================================
+   TABLET RESPONSIVE
+========================================= */
+
+@media (max-width: 768px) {
+  .shop-form-container {
+    margin: 20px auto;
+    padding: 22px;
+  }
+
+  .shop-form .row {
+    flex-wrap: wrap;
+  }
+
+  .shop-form .row > .form-group {
+    flex: 1 1 140px;
+  }
+
+  .map-modal .map-container {
+    padding: 14px;
+  }
+}
+
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
+
+@media (max-width: 480px) {
+  .shop-form-container {
+    width: calc(100% - 20px);
+    margin: 12px auto;
+    padding: 16px;
+
+    border-radius: 12px;
+  }
+
+  .shop-form-container h2 {
+    font-size: 21px;
+    margin-bottom: 22px;
+  }
+
+  .shop-form .form-group {
+    margin-bottom: 16px;
+  }
+
+  .shop-form input,
+  .shop-form textarea,
+  .shop-form select {
+    font-size: 16px;
+  }
+
+  .shop-form .row {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .shop-form .row > .form-group {
+    flex: auto;
+    width: 100%;
+  }
+
+  .shop-form .time-row {
+    gap: 10px;
+  }
+
+  .map-modal {
+    padding: 10px;
+
+    padding-top: max(10px, env(safe-area-inset-top));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+
+  .map-modal .map-container {
+    padding: 12px;
+    border-radius: 12px;
+  }
+
+  .map-container .map-header h3 {
+    font-size: 15px;
+  }
+
+  .map-container .map-header button {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+
+  .map-container .leaflet-container {
+    height: 60vh !important;
+    height: 60dvh !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .shop-form .time-row {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .shop-form .time-row > .form-group {
+    flex: auto;
+    width: 100%;
+  }
+}
+
+/* =========================================
+   REDUCED MOTION
+========================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .shop-form-container *,
+  .map-modal,
+  .map-modal * {
+    animation-duration: 0s;
+    transition-duration: 0s;
+  }
+}
+
+/* =====================================
+   SHOP IMAGE UPLOAD
+===================================== */
+
+.shop-image-upload {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+
+  width: 100%;
+  padding: 20px;
+
+  border: 2px dashed #bbd8c1;
+  border-radius: 12px;
+  background: #f8fdf9;
+}
+
+.shop-image-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  min-height: 130px;
+  color: #64748b;
+}
+
+.shop-image-placeholder svg {
+  font-size: 38px;
+  color: #16a34a;
+}
+
+.shop-image-placeholder span {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.shop-image-placeholder small {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+/* IMAGE PREVIEW */
+
+.shop-image-preview {
+  position: relative;
+  width: 140px;
+  height: 140px;
+}
+
+.shop-image-preview img {
+  width: 100%;
+  height: 100%;
+
+  object-fit: cover;
+  border-radius: 14px;
+  border: 2px solid #dcfce7;
+}
+
+/* REMOVE IMAGE */
+
+.shop-form .shop-image-remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 2px solid white;
+  border-radius: 50%;
+
+  color: white;
+  background: #dc2626;
+}
+
+.shop-form .shop-image-remove:hover {
+  background: #b91c1c;
+}
+
+/* CAMERA AND GALLERY BUTTONS */
+
+.shop-image-actions {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.shop-form .shop-image-actions button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+
+  padding: 10px;
+
+  background: white;
+  color: #15803d;
+
+  border: 1px solid #86efac;
+  border-radius: 9px;
+
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.shop-form .shop-image-actions button:hover {
+  background: #dcfce7;
+}
+
+.shop-image-actions button svg {
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.shop-image-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .shop-image-upload {
+    padding: 14px;
+  }
+
+  .shop-image-actions {
+    gap: 8px;
   }
 }

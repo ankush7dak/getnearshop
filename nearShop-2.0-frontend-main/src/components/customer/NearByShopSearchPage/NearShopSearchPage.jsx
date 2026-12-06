@@ -30,11 +30,46 @@ function formatTime(value) {
   if (h > 23 || Number(match[2]) > 59) return "";
   return `${h % 12 || 12}:${match[2]} ${h < 12 ? "AM" : "PM"}`;
 }
+// Backend LocalDateTime values without an offset are interpreted as IST.
+function getReopeningMessage(value, now) {
+  if (!value) return { text: "Reopening time not confirmed", type: "is-unknown" };
+  const raw = String(value).trim();
+  const date = new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw) ? raw : `${raw}+05:30`);
+  if (!Number.isFinite(date.getTime())) {
+    return { text: "Reopening time unavailable", type: "is-unknown" };
+  }
+  if (date.getTime() <= now) {
+    return { text: "Expected reopening time has passed", type: "is-delayed" };
+  }
+  const timeZone = "Asia/Kolkata";
+  const day = new Intl.DateTimeFormat("en-IN", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
+  const time = date.toLocaleTimeString("en-IN", { timeZone, hour: "numeric", minute: "2-digit", hour12: true });
+  const when = day.format(date) === day.format(new Date(now)) ? "today"
+    : day.format(date) === day.format(new Date(now + 86400000)) ? "tomorrow"
+    : `on ${date.toLocaleDateString("en-IN", { timeZone, day: "numeric", month: "short", year: "numeric" })}`;
+  return { text: `Expected to open ${when} at ${time}`, type: "" };
+}
+
+function ShopReopeningInfo({ shop, now }) {
+  if (!shop || ![false, 0, "0", "false"].includes(shop.isActive)) return null;
+  const { text, type } = getReopeningMessage(shop.expectedReopenAt, now);
+  return (
+    <span className={`nsp-reopening-info ${type}`}>
+      <FaClock aria-hidden="true" />
+      <span className="nsp-reopening-content">
+        <span className="nsp-reopening-title">{type === "is-delayed" ? "Shop is still closed" : "Next opening"}</span>
+        <span className="nsp-reopening-message">{text}</span>
+        {type === "is-delayed" && <span className="nsp-reopening-hint">Refresh or contact the shop for an updated time.</span>}
+      </span>
+    </span>
+  );
+}
+
 function productAvailable(product, qty = 0) {
   return [true, 1, "1", "true"].includes(product.isAvailable)
     && (!validNumber(product.stock) || Number(product.stock) > qty);
 }
-function ShopProfile({ shop, back, openCart, count, cartBusy }) {
+function ShopProfile({ shop, back, openCart, count, cartBusy, now }) {
   const phone = phoneHref(shop.mobile);
 
 
@@ -78,12 +113,29 @@ useEffect(() => {
 }, [showQR]);
 
   return (
-    <section className="nsp-profile" aria-label="Shop profile">
+
+    <div className="cont">
+      <div className="nsp-profile-actions">
+
+        <button
+          type="button"
+          className="cart-summary-button secondary"
+          onClick={back}
+          disabled={cartBusy}
+        >
+          <FaArrowLeft aria-hidden="true" />
+          Explore shops
+        </button>
+
+        
+
+      </div>
+      <section className="nsp-profile" aria-label="Shop profile">
 
       {/* SHOP PROFILE HEADER */}
 
+    
       <div className="nsp-profile-top">
-
         {/* SHOP LOGO */}
 
         <span className="nsp-profile-avatar">
@@ -154,6 +206,12 @@ useEffect(() => {
           </button>
         )}
       </div>
+
+      {!active(shop) && (
+        <div className="nsp-profile-reopening">
+          <ShopReopeningInfo shop={shop} now={now} />
+        </div>
+      )}
 
       {/* SHOP DETAILS */}
 
@@ -288,6 +346,7 @@ useEffect(() => {
       )}
 
     </section>
+    </div>
   );
 }
 function readPreferences() {
@@ -326,6 +385,16 @@ function unpack(data, key) {
 
 export default function NearShopSearchPage() {
   const navigate = useNavigate();
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const updateTime = () => setNow(Date.now());
+    const timer = setInterval(updateTime, 30000);
+    document.addEventListener("visibilitychange", updateTime);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", updateTime);
+    };
+  }, []);
   const [prefs] = useState(readPreferences);
   const [shopSearch, setShopSearch] = useState(typeof prefs.shopSearch === "string" ? prefs.shopSearch : "");
   const [shopCategory, setShopCategory] = useState(typeof prefs.shopCategory === "string" ? prefs.shopCategory : "All");
@@ -512,11 +581,11 @@ useBackButton(selected !== null, back);
         <div className="section-heading"><p>Choose a shop to explore its products.</p><span className="result-count">{loadingShops ? "Loading…" : `${shops.length} on this page`}</span></div>
         <ErrorNotice message={shopError} retry={reload} />
         {loadingShops ? <p className="products-loading" role="status">{locating ? "Getting your location…" : "Loading shops…"}</p> : location && !shopError && shops.length === 0 ? <div className="nearshop-empty"><FaStore /><h3>No shops found</h3><p>Try another search, distance or previous page.</p></div> : null}
-        {location && !loadingShops && !shopError && <div className="shop-card-grid">{shops.map(shop => { const distance = distanceKm(location, shop); return <article key={shop.id} className="shop-card-near-shop"><button type="button" className="shop-card-select" onClick={() => selectShop(shop)}><span className="shop-avatar"><SafeImage src={shop.logoUrl || shop.logo_url} alt="" fallback={<FaStore aria-hidden="true" />} /></span><span className="shop-main"><span className="shop-title-row"><span className="shop-name">{shop.shopName || "Unnamed shop"}</span><span className={`shop-status ${active(shop) ? "open" : "closed"}`}>{active(shop) ? "Open" : "Closed"}</span></span><span className="category">{shop.categoryName || "Local store"}</span><span className="shop-meta"><span className="rating"><FaStar aria-hidden="true" />{shop.rating ?? "New"}</span>{distance !== null && <span className="distance">{distance} km away</span>}</span></span></button></article>; })}</div>}
+        {location && !loadingShops && !shopError && <div className="shop-card-grid">{shops.map(shop => { const distance = distanceKm(location, shop); return <article key={shop.id} className="shop-card-near-shop"><button type="button" className="shop-card-select" onClick={() => selectShop(shop)}><span className="shop-avatar"><SafeImage src={shop.logoUrl || shop.logo_url} alt="" fallback={<FaStore aria-hidden="true" />} /></span><span className="shop-main"><span className="shop-title-row"><span className="shop-name">{shop.shopName || "Unnamed shop"}</span><span className={`shop-status ${active(shop) ? "open" : "closed"}`}>{active(shop) ? "Open" : "Closed"}</span></span><span className="category">{shop.categoryName || "Local store"}</span><span className="shop-meta"><span className="rating"><FaStar aria-hidden="true" />{shop.rating ?? "New"}</span>{distance !== null && <span className="distance">{distance} km away</span>}</span><ShopReopeningInfo shop={shop} now={now} /></span></button></article>; })}</div>}
         {location && <nav className="shop-pagination" aria-label="Shop pages"><button type="button" disabled={shopPage === 0 || loadingShops} onClick={() => setShopPage(p => Math.max(0, p - 1))}>Previous</button><span>Page {shopPage + 1}</span><button type="button" disabled={!moreShops || loadingShops || !!shopError} onClick={() => setShopPage(p => p + 1)}>Next</button></nav>}
       </section>
     </> : <section className="product-container" aria-label="Shop products">
-      <ShopProfile shop={selected} back={back} openCart={() => navigate("/customer/cart")} count={count} cartBusy={cartBusy} />
+      <ShopProfile shop={selected} back={back} openCart={() => navigate("/customer/cart")} count={count} cartBusy={cartBusy} now={now} />
       <ErrorNotice message={subError} retry={reload} /><ErrorNotice message={cartError} retry={() => setCartRefresh(v => v + 1)} />
       <div className="product-toolbar"><div className="product-search-wrap"><FaSearch aria-hidden="true" /><input type="search" aria-label="Search products" placeholder="Search products..." value={productQuery} onChange={e => setProductQuery(e.target.value)} /></div><select className="product-category-select" aria-label="Product category" value={productCategory} onChange={e => setProductCategory(e.target.value)}><option value="All">All product categories</option>{[...new Set([...subcategories, ...(productCategory !== "All" ? [productCategory] : [])])].filter(c => c !== "All").map(c => <option key={c}>{c}</option>)}</select></div>
       <ErrorNotice message={productError} retry={() => productSession.current ? loadProducts(productSession.current) : setProductRefresh(v => v + 1)} />
@@ -563,3 +632,5 @@ useBackButton(selected !== null, back);
     </section>}
   </main>;
 }
+
+

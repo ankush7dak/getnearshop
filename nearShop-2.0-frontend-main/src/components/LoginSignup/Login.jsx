@@ -11,6 +11,8 @@ import "./LoginSignup.css";
 import { AuthContext } from "../../contexts/authcontext/AuthProvider";
 import Loading from "../Loading/Loading";
 import GoogleSignIn from "./GoogleSignIn";
+import AppUpdateManager from "../AppUpdateManager/AppUpdateManager";
+
 
 
 const API = LINKS.API_BASE_URL.replace(/\/+$/, "");
@@ -166,7 +168,7 @@ const Login = () => {
 
   return (
     <div className="auth-container">
-
+      <AppUpdateManager></AppUpdateManager>
       {loading && <Loading />}
       <form
         onSubmit={handleLogin}
@@ -240,6 +242,7 @@ const Login = () => {
         </p> */}
 
       </form>
+      
     </div>
   );
 };

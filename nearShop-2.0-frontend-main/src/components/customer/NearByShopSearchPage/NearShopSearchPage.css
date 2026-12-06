@@ -1135,3 +1135,40 @@
     transition: none;
   }
 }
+
+/* Append to your existing NearShopSearchPage.css */
+.nsp-reopening-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 10px;
+  color: #9a3412;
+  text-align: left;
+}
+.nsp-reopening-info > svg { flex-shrink: 0; font-size: 15px; margin-top: 3px; color: #ea580c; }
+.nsp-reopening-content { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.nsp-reopening-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .4px; color: #c2410c; }
+.nsp-reopening-message { font-size: 12px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.nsp-reopening-hint { font-size: 11px; line-height: 1.4; }
+.nsp-reopening-info.is-delayed { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+.nsp-reopening-info.is-delayed > svg, .nsp-reopening-info.is-delayed .nsp-reopening-title { color: #dc2626; }
+.nsp-reopening-info.is-unknown { background: #f8fafc; border-color: #e2e8f0; color: #64748b; }
+.nsp-reopening-info.is-unknown > svg, .nsp-reopening-info.is-unknown .nsp-reopening-title { color: #64748b; }
+.nsp-profile-reopening { width: 100%; margin: 14px 0; }
+.nsp-profile-reopening:empty { display: none; }
+.nsp-profile-reopening .nsp-reopening-info { margin-top: 0; padding: 14px 16px; }
+.nsp-profile-reopening .nsp-reopening-title { font-size: 11px; }
+.nsp-profile-reopening .nsp-reopening-message { font-size: 14px; }
+.nsp-profile-reopening .nsp-reopening-info > svg { font-size: 19px; }
+@media (max-width: 480px) {
+  .nsp-reopening-info { padding: 8px 10px; gap: 7px; }
+  .nsp-reopening-message { font-size: 11px; }
+  .nsp-profile-reopening .nsp-reopening-message { font-size: 13px; }
+}

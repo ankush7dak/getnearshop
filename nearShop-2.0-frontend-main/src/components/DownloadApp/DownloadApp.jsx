@@ -21,8 +21,8 @@ const DownloadApp = () => {
 
       {showDownload ? (
         <a
-          href="/downloads/getNearShop.apk"
-          download="getNearShop.apk"
+          href="/downloads/getnearshop.apk"
+          download="getnearshop.apk"
           className="download-action"
           aria-label="Download NearShop App"
         >

@@ -1,0 +1,303 @@
+.rsm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 16px;
+
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+
+  box-sizing: border-box;
+  overscroll-behavior: contain;
+}
+
+.rsm-modal {
+  position: relative;
+
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100dvh - 32px);
+
+  overflow-y: auto;
+  box-sizing: border-box;
+
+  padding: 28px;
+
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 22px;
+
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.2);
+
+  animation: rsm-appear 0.2s ease-out;
+}
+
+@keyframes rsm-appear {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.rsm-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+
+  width: 32px;
+  height: 32px;
+
+  display: grid;
+  place-items: center;
+
+  background: #f1f5f9;
+  color: #64748b;
+
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.rsm-icon {
+  width: 58px;
+  height: 58px;
+
+  display: grid;
+  place-items: center;
+
+  background: #fff7ed;
+  color: #ea580c;
+
+  font-size: 26px;
+  border-radius: 18px;
+
+  margin-bottom: 16px;
+}
+
+.rsm-modal h2 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 750;
+  color: #111827;
+}
+
+.rsm-description {
+  color: #64748b;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 0 22px;
+}
+
+.rsm-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.rsm-option {
+  min-height: 48px;
+  padding: 10px 8px;
+
+  background: #ffffff;
+  color: #475569;
+
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+
+  font-size: 13px;
+  font-weight: 600;
+
+  cursor: pointer;
+
+  transition: background 0.2s,
+              border-color 0.2s;
+}
+
+.rsm-option:hover {
+  background: #f8fafc;
+  border-color: #86efac;
+}
+
+.rsm-option.selected {
+  background: #f0fdf4;
+  color: #15803d;
+  border-color: #16a34a;
+}
+
+.rsm-custom-time {
+  margin-top: 18px;
+}
+
+.rsm-custom-time label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+
+  margin-bottom: 9px;
+}
+
+.rsm-custom-time input {
+  display: block;
+
+  width: 100%;
+  min-width: 0;
+  min-height: 45px;
+
+  box-sizing: border-box;
+
+  padding: 10px 12px;
+
+  background: #ffffff;
+  color: #1e293b;
+
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+
+  font: inherit;
+  font-size: 14px;
+}
+
+.rsm-custom-time input:focus {
+  outline: 2px solid #86efac;
+  border-color: #16a34a;
+}
+
+.rsm-info {
+  margin-top: 18px;
+  padding: 12px;
+
+  background: #f8fafc;
+  color: #64748b;
+
+  border-radius: 8px;
+
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.rsm-error {
+  margin-top: 12px;
+  padding: 10px;
+
+  background: #fef2f2;
+  color: #b91c1c;
+
+  border-radius: 8px;
+
+  font-size: 13px;
+}
+
+.rsm-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.rsm-cancel,
+.rsm-save {
+  min-height: 45px;
+  padding: 10px 14px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  border-radius: 10px;
+
+  font-size: 13px;
+  font-weight: 650;
+
+  cursor: pointer;
+}
+
+.rsm-cancel {
+  flex: 1;
+
+  background: #ffffff;
+  color: #475569;
+
+  border: 1px solid #cbd5e1;
+}
+
+.rsm-save {
+  flex: 1.5;
+
+  border: none;
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.rsm-save:hover {
+  background: #15803d;
+}
+
+.rsm-modal button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.rsm-modal button:focus-visible {
+  outline: 2px solid #16a34a;
+  outline-offset: 3px;
+}
+
+.rsm-spinner {
+  width: 14px;
+  height: 14px;
+
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+
+  animation: rsm-spin 0.7s linear infinite;
+}
+
+@keyframes rsm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 480px) {
+  .rsm-modal {
+    padding: 22px 18px;
+    border-radius: 18px;
+  }
+
+  .rsm-modal h2 {
+    font-size: 20px;
+  }
+
+  .rsm-option {
+    font-size: 12px;
+  }
+
+  .rsm-custom-time input {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rsm-modal {
+    animation: none;
+  }
+
+  .rsm-option {
+    transition: none;
+  }
+}
