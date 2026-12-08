@@ -113,7 +113,7 @@ export default function ShopkeeperInventoryPro() {
       requestRef.current = null;
       loadingRef.current = false;
     };
-  }, [fetchAllInventoryData, retry]);
+  }, [fetchAllInventoryData]);
 
   useEffect(() => {
     const target = sentinelRef.current;

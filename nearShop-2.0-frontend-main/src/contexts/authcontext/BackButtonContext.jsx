@@ -3,7 +3,8 @@ import {
   useContext,
   useRef,
   useEffect,
-  useCallback
+  useCallback,
+  useMemo
 } from "react";
 
 import {
@@ -14,21 +15,83 @@ import {
 import { App as CapacitorApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 
+
 const BackButtonContext = createContext(null);
+
+
+// Pages from which Android application should exit
+const ROOT_PAGES = new Set([
+  "/",
+  "/login",
+
+  "/customer",
+  "/customer/home",
+
+  "/shopkeeper",
+  "/shopkeeper/dashboard",
+
+  "/admin",
+  "/admin/dashboard"
+]);
+
+
+// Normalize current URL
+const normalizePath = (path) => {
+  return path.replace(/\/+$/, "").toLowerCase() || "/";
+};
+
+
+// Get role-based home page
+const getHomePage = (pathname) => {
+
+  if (
+    pathname === "/customer" ||
+    pathname.startsWith("/customer/")
+  ) {
+    return "/customer/home";
+  }
+
+  if (
+    pathname === "/shopkeeper" ||
+    pathname.startsWith("/shopkeeper/")
+  ) {
+    return "/shopkeeper/dashboard";
+  }
+
+  if (
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/")
+  ) {
+    return "/admin/dashboard";
+  }
+
+  return "/login";
+};
+
 
 export function BackButtonProvider({ children }) {
 
   const navigate = useNavigate();
   const location = useLocation();
 
+  // Registered popup and modal handlers
   const handlersRef = useRef([]);
-  const handlingRef = useRef(false);
-  const locationRef = useRef(location);
 
-  locationRef.current = location;
+  // Prevent multiple back operations
+  const handlingBackRef = useRef(false);
 
-  // Register a page-level back action
+  const currentPath = normalizePath(location.pathname);
+
+
+  // ==========================================
+  // REGISTER BACK BUTTON HANDLER
+  // ==========================================
+
   const registerBackHandler = useCallback((handler) => {
+
+    if (typeof handler !== "function") {
+      return () => {};
+    }
 
     const id = Symbol("back-handler");
 
@@ -37,118 +100,175 @@ export function BackButtonProvider({ children }) {
       handler
     });
 
-    // Remove handler when popup closes or component unmounts
+    // Remove handler when popup closes or unmounts
     return () => {
       handlersRef.current = handlersRef.current.filter(
-        item => item.id !== id
+        (item) => item.id !== id
       );
     };
 
   }, []);
 
-  // Global back button handler
+
+  // ==========================================
+  // CENTRALIZED BACK BUTTON LOGIC
+  // ==========================================
+
   const handleBack = useCallback(async () => {
 
-    if (handlingRef.current) return;
+    if (handlingBackRef.current) return;
 
-    handlingRef.current = true;
+    handlingBackRef.current = true;
 
     try {
 
+      const isAndroid =
+        Capacitor.getPlatform() === "android";
+
+
+      // ----------------------------------------
+      // 1. Close active popup or modal first
+      // ----------------------------------------
+
       const handlers = handlersRef.current;
 
-      // Close the most recently opened popup first
       if (handlers.length > 0) {
 
-        const lastHandler = handlers[handlers.length - 1];
+        const latestHandler =
+          handlers[handlers.length - 1];
 
-        await lastHandler.handler();
+        await latestHandler.handler();
 
         return;
       }
 
-      // React Router history check
-      const historyIndex = window.history.state?.idx ?? 0;
 
-      if (historyIndex > 0) {
+      // ----------------------------------------
+      // 2. Exit Android app from root pages
+      // ----------------------------------------
+
+      if (
+        isAndroid &&
+        ROOT_PAGES.has(currentPath)
+      ) {
+        await CapacitorApp.exitApp();
+        return;
+      }
+
+
+      // ----------------------------------------
+      // 3. Navigate to previous page
+      // ----------------------------------------
+
+      const historyIndex =
+        window.history.state?.idx;
+
+      if (
+        typeof historyIndex === "number" &&
+        historyIndex > 0
+      ) {
         navigate(-1);
         return;
       }
 
-      // Get latest role instead of stale role
-      const role = localStorage.getItem("role");
 
-      const homeByRole = {
-        customer: "/customer/home",
-        shopkeeper: "/shopkeeper/dashboard",
-        admin: "/admin/dashboard",
-        superadmin: "/admin/dashboard"
-      };
+      // ----------------------------------------
+      // 4. Fallback to role-based home page
+      // ----------------------------------------
 
-      const homePath = homeByRole[role] || "/login";
+      const homePage = getHomePage(currentPath);
 
-      if (locationRef.current.pathname !== homePath) {
-
-        navigate(homePath, {
+      if (currentPath !== homePage) {
+        navigate(homePage, {
           replace: true
         });
-
       }
 
     } catch (error) {
 
-      console.error("Back button error:", error);
+      console.error(
+        "Back button handling failed:",
+        error
+      );
 
     } finally {
 
-      handlingRef.current = false;
+      handlingBackRef.current = false;
 
     }
 
-  }, [navigate]);
+  }, [navigate, currentPath]);
+
+
+  // ==========================================
+  // ANDROID HARDWARE BACK BUTTON LISTENER
+  // ==========================================
 
   useEffect(() => {
 
-    // Only Android supports the hardware backButton event
-    if (Capacitor.getPlatform() !== "android") return;
+    // Website and iOS remain unaffected
+    if (Capacitor.getPlatform() !== "android") {
+      return;
+    }
 
-    let listener;
-    let disposed = false;
+    let active = true;
 
-    CapacitorApp.addListener("backButton", handleBack)
-      .then(handle => {
-
-        if (disposed) {
-          handle.remove();
-        } else {
-          listener = handle;
+    const listenerPromise = CapacitorApp.addListener(
+      "backButton",
+      () => {
+        if (active) {
+          void handleBack();
         }
+      }
+    );
 
-      })
-      .catch(error => {
-        console.error("Back listener error:", error);
-      });
+    listenerPromise.catch((error) => {
+      console.error(
+        "Failed to register back button:",
+        error
+      );
+    });
 
+
+    // Cleanup listener
     return () => {
 
-      disposed = true;
-      listener?.remove();
+      active = false;
+
+      listenerPromise
+        .then((listener) => listener.remove())
+        .catch((error) => {
+          console.error(
+            "Back button cleanup failed:",
+            error
+          );
+        });
 
     };
 
   }, [handleBack]);
 
+
+  const contextValue = useMemo(() => ({
+    registerBackHandler,
+    handleBack
+  }), [
+    registerBackHandler,
+    handleBack
+  ]);
+
+
   return (
-    <BackButtonContext.Provider
-      value={{
-        registerBackHandler,
-        handleBack
-      }}
-    >
+    <BackButtonContext.Provider value={contextValue}>
       {children}
     </BackButtonContext.Provider>
   );
 }
+
+
+// ==========================================
+// CUSTOM CONTEXT HOOK
+// ==========================================
 
 export function useBackButtonContext() {
 

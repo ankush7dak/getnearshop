@@ -4,6 +4,7 @@ import axios from "axios";
 import "./ProfilePage.css";
 import { LINKS } from "../../../constants/LinksUtility";
 import { compressImage } from "../../../Utils/imageCompression";
+import Loading from "../../Loading/Loading";
 
 const EMPTY_PROFILE = {
   customerId: "",
@@ -316,7 +317,7 @@ export default function ProfilePage() {
   if (loading) {
     return (
       <div className="profile-container-1">
-        Loading profile...
+        <Loading></Loading>
       </div>
     );
   }
@@ -328,6 +329,7 @@ export default function ProfilePage() {
 
   return (
     <div className="profile-container-1">
+      
       <h2 className="page-title">My Profile</h2>
 
       {error && (
@@ -387,7 +389,7 @@ export default function ProfilePage() {
               </small>
             )}
 
-            <button
+            {/* <button
               type="button"
               className="password-btn"
               onClick={() => {
@@ -398,7 +400,7 @@ export default function ProfilePage() {
               }}
             >
               Change Password
-            </button>
+            </button> */}
           </div>
 
           <form className="profile-form" onSubmit={handleSave}>

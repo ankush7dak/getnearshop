@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from "react";
-import { FaStar, FaStore, FaSearch, FaShoppingCart, FaSyncAlt, FaArrowLeft, FaPhoneAlt, FaMapMarkerAlt, FaClock, FaTruck ,FaDirections} from "react-icons/fa";
+import { FaStar, FaStore, FaSearch, FaShoppingCart, FaSyncAlt, FaArrowLeft, FaPhoneAlt, FaMapMarkerAlt, FaClock, FaTruck, FaDirections } from "react-icons/fa";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { LINKS } from "../../../constants/LinksUtility";
@@ -110,7 +110,7 @@ function getReopeningMessage(value, now) {
   const time = date.toLocaleTimeString("en-IN", { timeZone, hour: "numeric", minute: "2-digit", hour12: true });
   const when = day.format(date) === day.format(new Date(now)) ? "today"
     : day.format(date) === day.format(new Date(now + 86400000)) ? "tomorrow"
-    : `on ${date.toLocaleDateString("en-IN", { timeZone, day: "numeric", month: "short", year: "numeric" })}`;
+      : `on ${date.toLocaleDateString("en-IN", { timeZone, day: "numeric", month: "short", year: "numeric" })}`;
   return { text: `Expected to open ${when} at ${time}`, type: "" };
 }
 
@@ -152,29 +152,29 @@ function ShopProfile({ shop, back, openCart, count, cartBusy, now }) {
 
   const [showQR, setShowQR] = useState(false);
 
-useBackButton(showQR, () => {
-  setShowQR(false);
-});
+  useBackButton(showQR, () => {
+    setShowQR(false);
+  });
 
-useEffect(() => {
-  setShowQR(false);
-}, [shop.id]);
+  useEffect(() => {
+    setShowQR(false);
+  }, [shop.id]);
 
-useEffect(() => {
-  if (!showQR) return;
+  useEffect(() => {
+    if (!showQR) return;
 
-  const handleEscape = (event) => {
-    if (event.key === "Escape") {
-      setShowQR(false);
-    }
-  };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setShowQR(false);
+      }
+    };
 
-  window.addEventListener("keydown", handleEscape);
+    window.addEventListener("keydown", handleEscape);
 
-  return () => {
-    window.removeEventListener("keydown", handleEscape);
-  };
-}, [showQR]);
+    return () => {
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [showQR]);
 
   return (
 
@@ -191,225 +191,223 @@ useEffect(() => {
           Explore shops
         </button>
 
-        
+
 
       </div>
       <section className="nsp-profile" aria-label="Shop profile">
 
-      {/* SHOP PROFILE HEADER */}
+        {/* SHOP PROFILE HEADER */}
 
-    
-      <div className="nsp-profile-top">
-        {/* SHOP LOGO */}
 
-        <span className="nsp-profile-avatar">
-          <SafeImage
-            src={shop.logoUrl || shop.logo_url}
-            alt={`${shop.shopName || "Shop"} logo`}
-            fallback={<FaStore aria-hidden="true" />}
-          />
-        </span>
+        <div className="nsp-profile-top">
+          {/* SHOP LOGO */}
 
-        {/* SHOP NAME */}
-
-        <div className="nsp-profile-name">
-          <h2>{shop.shopName || "Local shop"}</h2>
-
-          <p>{shop.categoryName || "Local store"}</p>
-
-          <span
-            className={`nsp-status ${
-              active(shop) ? "is-open" : "is-closed"
-            }`}
-          >
-            {active(shop) ? "Open" : "Closed"}
-          </span>
-        </div>
-
-        {/* SHOP QR CODE */}
-
-        {qrValue && (
-          <button
-            type="button"
-            className="nsp-shop-qr"
-            onClick={() => setShowQR(true)}
-            aria-label="Enlarge shop QR code"
-          >
-            <QRCodeSVG
-              value={qrValue}
-              size={65}
-              level="M"
-              marginSize={4}
-              bgColor="#ffffff"
-              fgColor="#111827"
+          <span className="nsp-profile-avatar">
+            <SafeImage
+              src={shop.logoUrl || shop.logo_url}
+              alt={`${shop.shopName || "Shop"} logo`}
+              fallback={<FaStore aria-hidden="true" />}
             />
-
-            <span>Scan QR to connect friends</span>
-          </button>
-        )}
-
-        {/* CALL SHOP */}
-
-        {phone ? (
-          <a
-            className="nsp-call"
-            href={phone}
-            aria-label={`Call ${shop.shopName || "shop"}`}
-          >
-            <FaPhoneAlt aria-hidden="true" />
-            <span>Call Shop</span>
-          </a>
-        ) : (
-          <button
-            className="nsp-call"
-            disabled
-            type="button"
-          >
-            <FaPhoneAlt aria-hidden="true" />
-            <span>No phone</span>
-          </button>
-        )}
-      </div>
-
-      {!active(shop) && (
-        <div className="nsp-profile-reopening">
-          <ShopReopeningInfo shop={shop} now={now} />
-        </div>
-      )}
-
-      {/* SHOP DETAILS */}
-
-      <div className="nsp-profile-details">
-
-        {opening && closing && (
-          <p>
-            <FaClock aria-hidden="true" />
-            <span>{opening} – {closing}</span>
-          </p>
-        )}
-
-        {address && (
-          <p>
-            <FaMapMarkerAlt aria-hidden="true" />
-            <span>{address}</span>
-          </p>
-        )}
-
-        <p>
-          <FaTruck aria-hidden="true" />
-
-          <span>
-            {shop.providesDelivery === true
-              ? `Home delivery available${
-                  validNumber(shop.deliveryRange) &&
-                  Number(shop.deliveryRange) > 0
-                    ? ` within ${shop.deliveryRange} km`
-                    : ""
-                }`
-              : shop.providesDelivery === false
-                ? "Shop pickup"
-                : "Delivery details unavailable"}
           </span>
-        </p>
 
-      </div>
+          {/* SHOP NAME */}
 
-      {shop.description && (
-        <p className="nsp-profile-description">
-          {shop.description}
-        </p>
-      )}
-
-      {/* SHOP ACTIONS */}
-
-      <div className="nsp-profile-actions">
-
-        <button
-          type="button"
-          className="cart-summary-button secondary"
-          onClick={back}
-          disabled={cartBusy}
-        >
-          <FaArrowLeft aria-hidden="true" />
-          Explore shops
-        </button>
-
-        <button
-          type="button"
-          className="cart-summary-button"
-          onClick={openCart}
-          disabled={cartBusy}
-        >
-          <FaShoppingCart aria-hidden="true" />
-          My Cart{count > 0 ? ` (${count})` : ""}
-        </button>
-
-      </div>
-
-      {/* ENLARGED QR MODAL */}
-
-      {showQR && qrValue && (
-        <div
-          className="nsp-qr-overlay"
-          onClick={() => setShowQR(false)}
-        >
-          <div
-            className="nsp-qr-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Shop QR code"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="nsp-qr-close"
-              onClick={() => setShowQR(false)}
-              aria-label="Close QR code"
-              autoFocus
-            >
-              ×
-            </button>
-
-            <span className="nsp-qr-brand">
-              GetNearShop
-            </span>
-
+          <div className="nsp-profile-name">
             <h2>{shop.shopName || "Local shop"}</h2>
 
-            <p>Scan to join this shop</p>
+            <p>{shop.categoryName || "Local store"}</p>
 
-            <div className="nsp-qr-large">
+            <span
+              className={`nsp-status ${active(shop) ? "is-open" : "is-closed"
+                }`}
+            >
+              {active(shop) ? "Open" : "Closed"}
+            </span>
+          </div>
+
+          {/* SHOP QR CODE */}
+
+          {qrValue && (
+            <button
+              type="button"
+              className="nsp-shop-qr"
+              onClick={() => setShowQR(true)}
+              aria-label="Enlarge shop QR code"
+            >
               <QRCodeSVG
                 value={qrValue}
-                size={220}
+                size={65}
                 level="M"
                 marginSize={4}
                 bgColor="#ffffff"
                 fgColor="#111827"
               />
-            </div>
 
-            <span className="nsp-qr-shop-id">
-              Shop ID: {shop.id}
-            </span>
-
-            <p className="nsp-qr-instruction">
-              Open GetNearShop and scan this QR code
-              to connect with this shop.
-            </p>
-
-            <button
-              type="button"
-              className="nsp-qr-done"
-              onClick={() => setShowQR(false)}
-            >
-              Done
+              <span>Scan QR to connect friends</span>
             </button>
-          </div>
-        </div>
-      )}
+          )}
 
-    </section>
+          {/* CALL SHOP */}
+
+          {phone ? (
+            <a
+              className="nsp-call"
+              href={phone}
+              aria-label={`Call ${shop.shopName || "shop"}`}
+            >
+              <FaPhoneAlt aria-hidden="true" />
+              <span>Call Shop</span>
+            </a>
+          ) : (
+            <button
+              className="nsp-call"
+              disabled
+              type="button"
+            >
+              <FaPhoneAlt aria-hidden="true" />
+              <span>No phone</span>
+            </button>
+          )}
+        </div>
+
+        {!active(shop) && (
+          <div className="nsp-profile-reopening">
+            <ShopReopeningInfo shop={shop} now={now} />
+          </div>
+        )}
+
+        {/* SHOP DETAILS */}
+
+        <div className="nsp-profile-details">
+
+          {opening && closing && (
+            <p>
+              <FaClock aria-hidden="true" />
+              <span>{opening} – {closing}</span>
+            </p>
+          )}
+
+          {address && (
+            <p>
+              <FaMapMarkerAlt aria-hidden="true" />
+              <span>{address}</span>
+            </p>
+          )}
+
+          <p>
+            <FaTruck aria-hidden="true" />
+
+            <span>
+              {shop.providesDelivery === true
+                ? `Home delivery available${validNumber(shop.deliveryRange) &&
+                  Number(shop.deliveryRange) > 0
+                  ? ` within ${shop.deliveryRange} km`
+                  : ""
+                }`
+                : shop.providesDelivery === false
+                  ? "Shop pickup"
+                  : "Delivery details unavailable"}
+            </span>
+          </p>
+
+        </div>
+
+        {shop.description && (
+          <p className="nsp-profile-description">
+            {shop.description}
+          </p>
+        )}
+
+        {/* SHOP ACTIONS */}
+
+        <div className="nsp-profile-actions">
+
+          <button
+            type="button"
+            className="cart-summary-button secondary"
+            onClick={back}
+            disabled={cartBusy}
+          >
+            <FaArrowLeft aria-hidden="true" />
+            Explore shops
+          </button>
+
+          <button
+            type="button"
+            className="cart-summary-button"
+            onClick={openCart}
+            disabled={cartBusy}
+          >
+            <FaShoppingCart aria-hidden="true" />
+            My Cart{count > 0 ? ` (${count})` : ""}
+          </button>
+
+        </div>
+
+        {/* ENLARGED QR MODAL */}
+
+        {showQR && qrValue && (
+          <div
+            className="nsp-qr-overlay"
+            onClick={() => setShowQR(false)}
+          >
+            <div
+              className="nsp-qr-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Shop QR code"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                className="nsp-qr-close"
+                onClick={() => setShowQR(false)}
+                aria-label="Close QR code"
+                autoFocus
+              >
+                ×
+              </button>
+
+              <span className="nsp-qr-brand">
+                GetNearShop
+              </span>
+
+              <h2>{shop.shopName || "Local shop"}</h2>
+
+              <p>Scan to join this shop</p>
+
+              <div className="nsp-qr-large">
+                <QRCodeSVG
+                  value={qrValue}
+                  size={220}
+                  level="M"
+                  marginSize={4}
+                  bgColor="#ffffff"
+                  fgColor="#111827"
+                />
+              </div>
+
+              <span className="nsp-qr-shop-id">
+                Shop ID: {shop.id}
+              </span>
+
+              <p className="nsp-qr-instruction">
+                Open GetNearShop and scan this QR code
+                to connect with this shop.
+              </p>
+
+              <button
+                type="button"
+                className="nsp-qr-done"
+                onClick={() => setShowQR(false)}
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        )}
+
+      </section>
     </div>
   );
 }
@@ -462,7 +460,7 @@ export default function NearShopSearchPage() {
   const [prefs] = useState(readPreferences);
   const [shopSearch, setShopSearch] = useState(typeof prefs.shopSearch === "string" ? prefs.shopSearch : "");
   const [shopCategory, setShopCategory] = useState(typeof prefs.shopCategory === "string" ? prefs.shopCategory : "All");
-  const [range, setRange] = useState(DISTANCES.includes(prefs.range) ? prefs.range : 500);
+  const [range, setRange] = useState(DISTANCES.includes(prefs.range) ? prefs.range : 1);
   const [shopPage, setShopPage] = useState(0);
   const [shops, setShops] = useState([]);
   const [moreShops, setMoreShops] = useState(false);
@@ -500,10 +498,14 @@ export default function NearShopSearchPage() {
   const shopPending = shopSearch.trim() !== shopQuery;
   const productPending = productQuery.trim() !== query;
   const reload = () => setRefresh(v => v + 1);
-
+  const [searchLinkedShop, setSearchLinkedShop] = useState(
+    typeof prefs.searchLinkedShop === "boolean"
+      ? prefs.searchLinkedShop
+      : true
+  );
   useEffect(() => {
-    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ shopSearch, shopCategory, range })); } catch { /* Storage may be unavailable. */ }
-  }, [shopSearch, shopCategory, range]);
+    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ shopSearch, shopCategory, range ,searchLinkedShop})); } catch { /* Storage may be unavailable. */ }
+  }, [shopSearch, shopCategory, range,searchLinkedShop]);
 
   useEffect(() => {
     let alive = true;
@@ -522,17 +524,17 @@ export default function NearShopSearchPage() {
     get("/api/shop/getAllShopCategories", {}, controller.signal).then(r => { if (!controller.signal.aborted) setCategories(names(r.data)); }).catch(e => { if (!cancelled(e)) setCategoryError("Unable to load shop categories."); });
     return () => controller.abort();
   }, [refresh]);
-
+  // under dev
   useEffect(() => {
     if (shopId != null || locating || !location || shopPending) return;
     const controller = new AbortController();
     setShopLoading(true); setShopError(""); setMoreShops(false); setShops([]);
-    get("/api/customer/getShopData", { shopSearch: shopQuery, shopCategory: shopCategory === "All" ? "" : shopCategory, shopDistanceRange: range, shopPage, shopSize: SIZE, userLatitude: location.lat, userLongitude: location.lng }, controller.signal)
+    get("/api/customer/getShopData", { shopSearch: shopQuery, shopCategory: shopCategory === "All" ? "" : shopCategory, shopDistanceRange: range, shopPage, shopSize: SIZE, userLatitude: location.lat, userLongitude: location.lng, searchLinkedShop: searchLinkedShop }, controller.signal)
       .then(r => { if (controller.signal.aborted) return; const { list, more } = unpack(r.data, "shopDTOList"); setShops(list.filter(s => s?.id != null)); setMoreShops(more); })
       .catch(e => { if (!cancelled(e)) setShopError("Unable to load shops. Please try again."); })
       .finally(() => { if (!controller.signal.aborted) setShopLoading(false); });
     return () => controller.abort();
-  }, [shopId, locating, location, shopPending, shopQuery, shopCategory, range, shopPage, refresh]);
+  }, [shopId, locating, location, shopPending, shopQuery, shopCategory, range, shopPage, refresh, searchLinkedShop]);
 
   useEffect(() => {
     setSubcategories([]); setSubError("");
@@ -541,6 +543,19 @@ export default function NearShopSearchPage() {
     get("/api/customer/getSelectedShopSubCategories", { shopId }, controller.signal).then(r => { if (!controller.signal.aborted) setSubcategories(names(r.data)); }).catch(e => { if (!cancelled(e)) setSubError("Unable to load product categories."); });
     return () => controller.abort();
   }, [shopId, refresh]);
+  //dev 1
+  const toggleSearchLinkedShop = (linkedOnly) => {
+
+    if (searchLinkedShop === linkedOnly) return;
+
+    setSearchLinkedShop(linkedOnly);
+    setShopPage(0);
+    setShops([]);
+    setMoreShops(false);
+    setShopError("");
+    setShopLoading(true);
+
+  };
 
   const loadProducts = useCallback(async (session) => {
     if (!session || session !== productSession.current || session.busy || !session.more || session.controller.signal.aborted) return;
@@ -607,29 +622,30 @@ export default function NearShopSearchPage() {
   };
 
   const selectShop = (shop) => {
-  if (cartLock.current) return;
+    if (cartLock.current) return;
 
-  setSelected(shop);
-  setProductQuery("");
-  setProductCategory("All");
-  setProducts([]);
-  setCart({});
-};
+    setSelected(shop);
+    setProductQuery("");
+    setProductCategory("All");
+    setProducts([]);
+    setCart({});
+  };
 
-const back = () => {
-  // Prevent navigation during cart updates
-  if (cartLock.current) return;
+  const back = () => {
+    // Prevent navigation during cart updates
+    if (cartLock.current) return;
 
-  setSelected(null);
-};
+    setSelected(null);
+  };
 
-// Return to shop listing on Android back button
-useBackButton(selected !== null, back);
- const openCart= () => navigate("/customer/cart");
+  // Return to shop listing on Android back button
+  useBackButton(selected !== null, back);
+  const openCart = () => navigate("/customer/cart");
   const loadingShops = locating || shopPending || (!!location && shopLoading);
   const count = Object.values(cart).reduce((sum, v) => sum + (validNumber(v) && Number(v) > 0 ? Number(v) : 0), 0);
   return <main className="nearshop-page">
     <header className="nearshop-heading">
+
       <div><span className="nearshop-eyebrow">Subscribed</span><h1 className="page-title">Local stores</h1><p className="page-subtitle">Find your stores</p></div>
       <button type="button" className="reload-button" onClick={reload} disabled={cartBusy || (selected ? productsLoading : loadingShops)}><FaSyncAlt aria-hidden="true" /> Reload</button>
     </header>
@@ -637,9 +653,59 @@ useBackButton(selected !== null, back);
       <ErrorNotice message={locationError} retry={() => setLocationRetry(v => v + 1)} />
       <ErrorNotice message={categoryError} retry={reload} />
       <section className="shop-search-panel" aria-label="Shop filters">
-        <div className="shop-search-input-wrap"><FaSearch aria-hidden="true" /><input type="search" aria-label="Search shops" className="shop-search-input" placeholder="Search shops by name..." value={shopSearch} onChange={e => { setShopSearch(e.target.value); setShopPage(0); }} /></div>
+        {/* SHOP SEARCH MODE TOGGLE */}
+
+        <div className="nsp-shop-search-mode">
+
+          <div
+            className="nsp-shop-toggle"
+            role="group"
+            aria-label="Shop search mode"
+          >
+
+            <button
+              type="button"
+              className={`nsp-toggle-option ${searchLinkedShop ? "is-selected" : ""
+                }`}
+              aria-pressed={searchLinkedShop}
+              onClick={() => toggleSearchLinkedShop(true)}
+            >
+              <FaStore aria-hidden="true" />
+
+              <span>My Connnections(shop)</span>
+            </button>
+
+            <button
+              type="button"
+              className={`nsp-toggle-option ${!searchLinkedShop ? "is-selected" : ""
+                }`}
+              aria-pressed={!searchLinkedShop}
+              onClick={() => toggleSearchLinkedShop(false)}
+            >
+              <FaMapMarkerAlt aria-hidden="true" />
+
+              <span>Explore Shops</span>
+            </button>
+
+          </div>
+
+          <p className="nsp-search-mode-description">
+
+            {searchLinkedShop
+              ? "Search shops you are already connected with."
+              : "Discover new shops available on GetNearShop."}
+
+          </p>
+
+        </div>
+        <div className="shop-search-input-wrap"><FaSearch aria-hidden="true" /><input type="search" aria-label="Search shops" className="shop-search-input" placeholder={
+          searchLinkedShop
+            ? "Search your linked shops..."
+            : "Discover new shops..."
+        } value={shopSearch} onChange={e => { setShopSearch(e.target.value); setShopPage(0); }} /></div>
         <select className="shop-filter-select" aria-label="Shop category" value={shopCategory} onChange={e => { setShopCategory(e.target.value); setShopPage(0); }}><option value="All">All categories</option>{[...new Set([...categories, ...(shopCategory !== "All" ? [shopCategory] : [])])].filter(c => c !== "All").map(c => <option key={c}>{c}</option>)}</select>
         <select className="shop-filter-select" aria-label="Distance" value={range} onChange={e => { setRange(Number(e.target.value)); setShopPage(0); }}>{DISTANCES.map(d => <option key={d} value={d}>Within {d} km</option>)}</select>
+
       </section>
       <section className="shops-section" aria-busy={loadingShops}>
         <div className="section-heading"><p>Choose a shop to explore its products.</p><span className="result-count">{loadingShops ? "Loading…" : `${shops.length} on this page`}</span></div>
@@ -647,116 +713,115 @@ useBackButton(selected !== null, back);
         {loadingShops ? <p className="products-loading" role="status">{locating ? "Getting your location…" : "Loading shops…"}</p> : location && !shopError && shops.length === 0 ? <div className="nearshop-empty"><FaStore /><h3>No shops found</h3><p>Try another search, distance or previous page.</p></div> : null}
         {/* {location && !loadingShops && !shopError && <div className="shop-card-grid">{shops.map(shop => { const distance = distanceKm(location, shop); return <article key={shop.id} className="shop-card-near-shop"><button type="button" className="shop-card-select" onClick={() => selectShop(shop)}><span className="shop-avatar"><SafeImage src={shop.logoUrl || shop.logo_url} alt="" fallback={<FaStore aria-hidden="true" />} /></span><span className="shop-main"><span className="shop-title-row"><span className="shop-name">{shop.shopName || "Unnamed shop"}</span><span className={`shop-status ${active(shop) ? "open" : "closed"}`}>{active(shop) ? "Open" : "Closed"}</span></span><span className="category">{shop.categoryName || "Local store"}</span><span className="shop-meta"><span className="rating"><FaStar aria-hidden="true" />{shop.rating ?? "New"}</span>{distance !== null && <span className="distance">{distance} km away</span>}</span><ShopReopeningInfo shop={shop} now={now} /></span></button></article>; })}</div>} */}
         {location && !loadingShops && !shopError && (
-  <div className="shop-card-grid">
+          <div className="shop-card-grid">
 
-    {shops.map(shop => {
+            {shops.map(shop => {
 
-      const distance = distanceKm(location, shop);
-      const directionUrl = getGoogleMapsDirectionUrl(shop);
+              const distance = distanceKm(location, shop);
+              const directionUrl = getGoogleMapsDirectionUrl(shop);
 
-      return (
-        <article
-          key={shop.id}
-          className="shop-card-near-shop"
-        >
-
-          {/* SHOP CARD CONTENT */}
-
-          <button
-            type="button"
-            className="shop-card-select"
-            onClick={() => selectShop(shop)}
-          >
-
-            <span className="shop-avatar">
-              <SafeImage
-                src={shop.logoUrl || shop.logo_url}
-                alt=""
-                fallback={<FaStore aria-hidden="true" />}
-              />
-            </span>
-
-            <span className="shop-main">
-
-              <span className="shop-title-row">
-
-                <span className="shop-name">
-                  {shop.shopName || "Unnamed shop"}
-                </span>
-
-                <span
-                  className={`shop-status ${
-                    active(shop) ? "open" : "closed"
-                  }`}
+              return (
+                <article
+                  key={shop.id}
+                  className="shop-card-near-shop"
                 >
-                  {active(shop) ? "Open" : "Closed"}
-                </span>
 
-              </span>
+                  {/* SHOP CARD CONTENT */}
 
-              <span className="category">
-                {shop.categoryName || "Local store"}
-              </span>
+                  <button
+                    type="button"
+                    className="shop-card-select"
+                    onClick={() => selectShop(shop)}
+                  >
 
-              <span className="shop-meta">
+                    <span className="shop-avatar">
+                      <SafeImage
+                        src={shop.logoUrl || shop.logo_url}
+                        alt=""
+                        fallback={<FaStore aria-hidden="true" />}
+                      />
+                    </span>
 
-                <span className="rating">
-                  <FaStar aria-hidden="true" />
-                  {shop.rating ?? "New"}
-                </span>
+                    <span className="shop-main">
 
-                {distance !== null && (
-                  <span className="distance">
-                    {distance} km away
-                  </span>
-                )}
+                      <span className="shop-title-row">
 
-              </span>
+                        <span className="shop-name">
+                          {shop.shopName || "Unnamed shop"}
+                        </span>
 
-              <ShopReopeningInfo
-                shop={shop}
-                now={now}
-              />
+                        <span
+                          className={`shop-status ${active(shop) ? "open" : "closed"
+                            }`}
+                        >
+                          {active(shop) ? "Open" : "Closed"}
+                        </span>
 
-            </span>
+                      </span>
 
-          </button>
+                      <span className="category">
+                        {shop.categoryName || "Local store"}
+                      </span>
 
-          {/* GOOGLE MAPS DIRECTION BUTTON */}
+                      <span className="shop-meta">
 
-          {directionUrl ? (
-            <a
-              className="nsp-direction-button"
-              href={directionUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => openShopDirections(e, shop)}
-              title={`Get directions to ${shop.shopName || "shop"}`}
-              aria-label={`Get directions to ${shop.shopName || "shop"}`}
-            >
-              <FaDirections aria-hidden="true" />
+                        <span className="rating">
+                          <FaStar aria-hidden="true" />
+                          {shop.rating ?? "New"}
+                        </span>
 
-              <span>Directions</span>
-            </a>
-          ) : (
-            <button
-              type="button"
-              className="nsp-direction-button"
-              disabled
-              title="Shop location unavailable"
-            >
-              <FaDirections aria-hidden="true" />
+                        {distance !== null && (
+                          <span className="distance">
+                            {distance} km away
+                          </span>
+                        )}
 
-              <span>Unavailable</span>
-            </button>
-          )}
+                      </span>
 
-        </article>
-      );
-    })}
+                      <ShopReopeningInfo
+                        shop={shop}
+                        now={now}
+                      />
 
-  </div>
-)}
+                    </span>
+
+                  </button>
+
+                  {/* GOOGLE MAPS DIRECTION BUTTON */}
+
+                  {directionUrl ? (
+                    <a
+                      className="nsp-direction-button"
+                      href={directionUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => openShopDirections(e, shop)}
+                      title={`Get directions to ${shop.shopName || "shop"}`}
+                      aria-label={`Get directions to ${shop.shopName || "shop"}`}
+                    >
+                      <FaDirections aria-hidden="true" />
+
+                      <span>Directions</span>
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      className="nsp-direction-button"
+                      disabled
+                      title="Shop location unavailable"
+                    >
+                      <FaDirections aria-hidden="true" />
+
+                      <span>Unavailable</span>
+                    </button>
+                  )}
+
+                </article>
+              );
+            })}
+
+          </div>
+        )}
         {location && <nav className="shop-pagination" aria-label="Shop pages"><button type="button" disabled={shopPage === 0 || loadingShops} onClick={() => setShopPage(p => Math.max(0, p - 1))}>Previous</button><span>Page {shopPage + 1}</span><button type="button" disabled={!moreShops || loadingShops || !!shopError} onClick={() => setShopPage(p => p + 1)}>Next</button></nav>}
       </section>
     </> : <section className="product-container" aria-label="Shop products">

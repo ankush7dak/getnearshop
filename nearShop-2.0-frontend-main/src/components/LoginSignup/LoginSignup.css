@@ -163,3 +163,1107 @@ button:disabled {
     max-height: 80px;
   }
 }
+
+/* =========================================
+   GETNEARSHOP LOGIN PAGE
+========================================= */
+
+.gns-login-page {
+  --gns-primary: #15803d;
+  --gns-primary-dark: #14532d;
+  --gns-light: #f0fdf4;
+  --gns-text: #172b22;
+  --gns-muted: #64748b;
+
+  min-height: 100dvh;
+  width: 100%;
+  background: #f8faf9;
+  color: var(--gns-text);
+  font-family: inherit;
+  line-height: 1.6;
+}
+
+.gns-login-page *,
+.gns-login-page *::before,
+.gns-login-page *::after {
+  box-sizing: border-box;
+}
+
+.gns-login-page button,
+.gns-login-page input,
+.gns-login-page select {
+  font-family: inherit;
+}
+
+.gns-login-page a {
+  text-decoration: none;
+}
+
+.gns-login-page button {
+  cursor: pointer;
+}
+
+.gns-login-page button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.gns-login-page button:focus-visible,
+.gns-login-page a:focus-visible {
+  outline: 3px solid #86efac;
+  outline-offset: 4px;
+}
+
+
+/* =========================================
+   HEADER
+========================================= */
+
+.gns-login-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+
+  padding: 18px max(5%, calc((100% - 1280px) / 2));
+
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.gns-login-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+
+  color: #153b29;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.8px;
+}
+
+.gns-login-brand > svg {
+  color: #16a34a;
+  font-size: 26px;
+}
+
+.gns-login-brand span span {
+  color: #16a34a;
+}
+
+.gns-login-header-tagline {
+  color: #64748b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+
+/* =========================================
+   HERO SECTION
+========================================= */
+
+.gns-login-hero {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  align-items: center;
+  gap: clamp(30px, 6vw, 90px);
+
+  padding: 65px max(5%, calc((100% - 1280px) / 2));
+
+  background:
+    radial-gradient(
+      circle at 10% 10%,
+      rgba(74, 222, 128, 0.12),
+      transparent 35%
+    ),
+    linear-gradient(
+      135deg,
+      #0b3022,
+      #14532d 60%,
+      #166534
+    );
+}
+
+.gns-login-introduction {
+  min-width: 0;
+  color: #ffffff;
+}
+
+.gns-login-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 7px 14px;
+  margin-bottom: 22px;
+
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 30px;
+
+  color: #bbf7d0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gns-login-introduction h1 {
+  margin: 0 0 24px;
+
+  color: #ffffff;
+  font-size: clamp(34px, 4.5vw, 63px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -1.8px;
+}
+
+.gns-login-introduction h1 span {
+  display: block;
+  color: #86efac;
+}
+
+.gns-login-description {
+  max-width: 580px;
+
+  color: #ecfdf5;
+  font-size: 17px;
+  line-height: 1.8;
+
+  margin: 0 0 15px;
+}
+
+.gns-login-description-secondary {
+  max-width: 560px;
+
+  color: #bbd8c8;
+  font-size: 14px;
+  line-height: 1.8;
+
+  margin: 0;
+}
+
+.gns-login-highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+
+  margin: 30px 0;
+}
+
+.gns-login-highlights > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  color: #e7f9ed;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.gns-login-highlights svg {
+  color: #86efac;
+  flex-shrink: 0;
+  font-size: 17px;
+}
+
+.gns-login-explore {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+
+  padding: 12px 20px;
+
+  border: 1px solid #86efac;
+  border-radius: 9px;
+
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+
+  transition: background 0.2s;
+}
+
+.gns-login-explore:hover {
+  background: rgba(134, 239, 172, 0.13);
+}
+
+
+/* =========================================
+   LOGIN CARD
+========================================= */
+
+.gns-login-card-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.gns-login-card {
+  width: 100%;
+  max-width: 460px;
+
+  padding: 30px;
+
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 24px;
+
+  box-shadow: 0 24px 65px rgba(0, 0, 0, 0.18);
+
+  text-align: center;
+}
+
+.gns-login-logo-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  margin-bottom: 16px;
+}
+
+.gns-login-logo {
+  width: 95px;
+  height: 95px;
+
+  object-fit: contain;
+}
+
+.gns-login-card h2 {
+  margin: 0 0 8px;
+
+  font-size: clamp(21px, 2.5vw, 27px);
+  font-weight: 750;
+  line-height: 1.35;
+  color: #173b29;
+}
+
+.gns-login-card-subtitle {
+  color: #64748b;
+  font-size: 13px;
+
+  margin: 0 0 24px;
+}
+
+
+/* =========================================
+   ROLE INFORMATION
+========================================= */
+
+.gns-login-role-information {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+
+  margin-bottom: 14px;
+}
+
+.gns-login-role-information > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+
+  padding: 16px 8px;
+
+  background: #f0fdf4;
+  border: 1px solid #dcfce7;
+  border-radius: 13px;
+}
+
+.gns-login-role-information svg {
+  color: #15803d;
+  font-size: 23px;
+}
+
+.gns-login-role-information strong {
+  display: block;
+
+  color: #14532d;
+  font-size: 13px;
+}
+
+.gns-login-role-information span {
+  display: block;
+
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.5;
+
+  margin-top: 4px;
+}
+
+.gns-login-role-guide {
+  font-size: 12px;
+  color: #64748b;
+
+  margin: 0 0 22px;
+}
+
+.gns-login-role-guide strong {
+  color: #15803d;
+}
+
+.gns-login-google {
+  width: 100%;
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  margin: 15px 0;
+}
+
+.gns-login-google > * {
+  max-width: 100%;
+}
+
+
+/* =========================================
+   OPTIONAL MOBILE LOGIN
+========================================= */
+
+.gns-login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  margin: 22px 0;
+
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.gns-login-divider::before,
+.gns-login-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e2e8f0;
+}
+
+.gns-login-mobile-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  width: 100%;
+  padding: 12px;
+
+  border: 1px solid #d1d5db;
+  border-radius: 9px;
+  background: #ffffff;
+
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gns-login-mobile-toggle:hover {
+  background: #f8fafc;
+}
+
+.gns-login-mobile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+
+  margin-top: 20px;
+
+  text-align: left;
+}
+
+.gns-login-mobile-form label {
+  color: #334155;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gns-login-mobile-form input,
+.gns-login-mobile-form select {
+  width: 100%;
+  min-width: 0;
+
+  padding: 12px;
+
+  background: #ffffff;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+
+  color: #1f2937;
+  font-size: 16px;
+  outline: none;
+}
+
+.gns-login-mobile-form input:focus,
+.gns-login-mobile-form select:focus {
+  border-color: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.09);
+}
+
+.gns-login-password-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.gns-login-password-wrapper input {
+  padding-right: 65px;
+}
+
+.gns-login-password-wrapper button {
+  position: absolute;
+
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+
+  padding: 4px;
+  border: none;
+  background: transparent;
+
+  color: #15803d;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gns-login-submit {
+  width: 100%;
+  padding: 13px;
+
+  border: none;
+  border-radius: 9px;
+
+  background: #15803d;
+  color: #ffffff;
+
+  font-size: 14px;
+  font-weight: 650;
+
+  margin-top: 10px;
+}
+
+.gns-login-submit:hover:not(:disabled) {
+  background: #166534;
+}
+
+.gns-login-text-button {
+  border: none;
+  background: transparent;
+
+  padding: 6px;
+
+  color: #15803d;
+  font-size: 12px;
+  text-align: center;
+}
+
+.gns-login-error {
+  padding: 12px;
+
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+
+  color: #b91c1c;
+  font-size: 12px;
+
+  overflow-wrap: anywhere;
+}
+
+
+/* =========================================
+   DOWNLOAD APPLICATION
+========================================= */
+
+.gns-login-download-section {
+  border-top: 1px solid #e5e7eb;
+
+  padding-top: 20px;
+  margin-top: 24px;
+}
+
+.gns-login-download-section > p {
+  color: #64748b;
+  font-size: 12px;
+
+  margin: 0 0 12px;
+}
+
+.gns-login-download-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+
+  padding: 12px 16px;
+
+  border: 1px solid #bbf7d0;
+  border-radius: 12px;
+  background: #f0fdf4;
+
+  color: #15803d;
+
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+
+.gns-login-download-button:hover {
+  background: #dcfce7;
+  transform: translateY(-2px);
+}
+
+.gns-login-download-button > svg:first-child {
+  font-size: 30px;
+  flex-shrink: 0;
+}
+
+.gns-login-download-button > svg:last-child {
+  font-size: 13px;
+}
+
+.gns-login-download-button > div {
+  text-align: left;
+}
+
+.gns-login-download-button small {
+  display: block;
+  font-size: 10px;
+}
+
+.gns-login-download-button strong {
+  display: block;
+  font-size: 15px;
+}
+
+.gns-login-trust {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  color: #64748b;
+  font-size: 11px;
+
+  margin-top: 20px;
+}
+
+.gns-login-trust svg {
+  color: #16a34a;
+}
+
+
+/* =========================================
+   FEATURE SECTION
+========================================= */
+
+.gns-login-features {
+  max-width: 1280px;
+
+  padding: 65px 24px;
+  margin: auto;
+
+  scroll-margin-top: 20px;
+}
+
+.gns-login-section-heading {
+  text-align: center;
+
+  margin-bottom: 32px;
+}
+
+.gns-login-section-heading > span {
+  color: #15803d;
+
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 1.7px;
+}
+
+.gns-login-section-heading h2 {
+  color: #153b29;
+  font-size: clamp(24px, 3vw, 35px);
+  font-weight: 750;
+  line-height: 1.35;
+
+  margin: 10px 0;
+}
+
+.gns-login-section-heading p {
+  color: #64748b;
+  font-size: 14px;
+
+  max-width: 650px;
+  margin: auto;
+}
+
+
+/* =========================================
+   FEATURE TABS
+========================================= */
+
+.gns-login-feature-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+
+  max-width: 440px;
+  margin: 0 auto 35px;
+  padding: 6px;
+
+  background: #e8f1eb;
+  border-radius: 14px;
+}
+
+.gns-login-feature-tabs button {
+  flex: 1;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  padding: 13px 10px;
+
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+
+  color: #52645a;
+  font-size: 13px;
+  font-weight: 650;
+
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.gns-login-feature-tabs button.active {
+  background: #15803d;
+  color: #ffffff;
+
+  box-shadow: 0 3px 10px rgba(21, 128, 61, 0.18);
+}
+
+
+/* =========================================
+   FEATURE CARDS
+========================================= */
+
+.gns-login-feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.gns-login-feature-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+
+  min-width: 0;
+  padding: 24px;
+
+  background: #ffffff;
+  border: 1px solid #e2e8e4;
+  border-radius: 17px;
+
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+
+.gns-login-feature-card:hover {
+  transform: translateY(-4px);
+  border-color: #86efac;
+
+  box-shadow: 0 10px 30px rgba(20, 83, 45, 0.07);
+}
+
+.gns-login-feature-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+
+  background: #dcfce7;
+  border-radius: 12px;
+
+  color: #15803d;
+  font-size: 21px;
+}
+
+.gns-login-feature-card h3 {
+  color: #173b29;
+  font-size: 15px;
+  font-weight: 700;
+
+  margin: 2px 0 7px;
+}
+
+.gns-login-feature-card p {
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.7;
+
+  margin: 0;
+}
+
+
+/* =========================================
+   HOW IT WORKS
+========================================= */
+
+.gns-login-how-it-works {
+  padding: 55px max(5%, calc((100% - 1200px) / 2));
+
+  background: #ffffff;
+  border-top: 1px solid #e5e7eb;
+}
+
+.gns-login-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px;
+}
+
+.gns-login-steps article {
+  text-align: center;
+  padding: 20px;
+}
+
+.gns-login-step-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 65px;
+  height: 65px;
+
+  margin: 0 auto 16px;
+
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 20px;
+
+  color: #15803d;
+  font-size: 23px;
+  font-weight: 800;
+}
+
+.gns-login-steps h3 {
+  margin: 0 0 8px;
+  color: #173b29;
+  font-size: 17px;
+}
+
+.gns-login-steps p {
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.8;
+
+  margin: 0;
+}
+
+
+/* =========================================
+   BRAND MESSAGE
+========================================= */
+
+.gns-login-brand-message {
+  padding: 55px 24px;
+
+  background: linear-gradient(135deg, #14532d, #166534);
+
+  text-align: center;
+  color: #ffffff;
+}
+
+.gns-login-brand-message > svg {
+  color: #86efac;
+  font-size: 42px;
+}
+
+.gns-login-brand-message h2 {
+  color: #ffffff;
+  font-size: clamp(25px, 3vw, 35px);
+
+  margin: 15px 0;
+}
+
+.gns-login-brand-message p {
+  max-width: 720px;
+
+  margin: 0 auto 18px;
+
+  color: #d1fae5;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.gns-login-brand-message strong {
+  color: #bbf7d0;
+  font-size: 13px;
+}
+
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.gns-login-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+
+  padding: 25px max(5%, calc((100% - 1280px) / 2));
+
+  background: #102b20;
+  color: #d1e3d8;
+}
+
+.gns-login-footer strong {
+  color: #ffffff;
+  font-size: 17px;
+}
+
+.gns-login-footer p {
+  margin: 4px 0 0;
+
+  color: #a3b9ac;
+  font-size: 11px;
+}
+
+.gns-login-footer a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  color: #bbf7d0;
+  font-size: 13px;
+}
+
+
+/* =========================================
+   TABLET RESPONSIVE
+========================================= */
+
+@media (max-width: 1000px) {
+
+  .gns-login-hero {
+    gap: 30px;
+    padding: 45px 24px;
+  }
+
+  .gns-login-feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gns-login-card {
+    padding: 24px;
+  }
+
+  .gns-login-highlights {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+
+/* =========================================
+   MOBILE RESPONSIVE
+========================================= */
+
+@media (max-width: 700px) {
+
+  .gns-login-header {
+    padding: 14px 16px;
+  }
+
+  .gns-login-brand {
+    font-size: 20px;
+  }
+
+  .gns-login-brand > svg {
+    font-size: 22px;
+  }
+
+  .gns-login-header-tagline {
+    display: none;
+  }
+
+  .gns-login-hero {
+    grid-template-columns: 1fr;
+    gap: 25px;
+
+    padding: 28px 15px 35px;
+  }
+
+  .gns-login-introduction {
+    text-align: center;
+  }
+
+  .gns-login-introduction h1 {
+    font-size: 33px;
+    letter-spacing: -1px;
+
+    margin-bottom: 14px;
+  }
+
+  .gns-login-eyebrow {
+    font-size: 10px;
+    margin-bottom: 15px;
+  }
+
+  .gns-login-description {
+    font-size: 14px;
+
+    margin: 0 auto;
+  }
+
+  .gns-login-description-secondary,
+  .gns-login-explore,
+  .gns-login-highlights {
+    display: none;
+  }
+
+  .gns-login-card {
+    max-width: 440px;
+
+    padding: 22px 18px;
+
+    border-radius: 18px;
+  }
+
+  .gns-login-logo {
+    width: 75px;
+    height: 75px;
+  }
+
+  .gns-login-card h2 {
+    font-size: 22px;
+  }
+
+  .gns-login-card-subtitle {
+    font-size: 12px;
+  }
+
+  .gns-login-features {
+    padding: 35px 15px;
+  }
+
+  .gns-login-section-heading {
+    margin-bottom: 24px;
+  }
+
+  .gns-login-section-heading h2 {
+    font-size: 25px;
+  }
+
+  .gns-login-section-heading p {
+    font-size: 13px;
+  }
+
+  .gns-login-feature-tabs {
+    margin-bottom: 20px;
+  }
+
+  .gns-login-feature-tabs button {
+    font-size: 12px;
+    padding: 12px 5px;
+  }
+
+  .gns-login-feature-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .gns-login-feature-card {
+    padding: 18px;
+
+    border-radius: 13px;
+  }
+
+  .gns-login-feature-icon {
+    width: 42px;
+    height: 42px;
+    font-size: 18px;
+  }
+
+  .gns-login-how-it-works {
+    padding: 35px 18px;
+  }
+
+  .gns-login-steps {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .gns-login-steps article {
+    padding: 15px;
+  }
+
+  .gns-login-brand-message {
+    padding: 35px 20px;
+  }
+
+  .gns-login-brand-message p {
+    font-size: 13px;
+  }
+
+  .gns-login-footer {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+
+    gap: 15px;
+    padding: 25px 15px;
+  }
+}
+
+
+/* =========================================
+   SMALL MOBILE DEVICES
+========================================= */
+
+@media (max-width: 360px) {
+
+  .gns-login-introduction h1 {
+    font-size: 27px;
+  }
+
+  .gns-login-card {
+    padding: 18px 12px;
+  }
+
+  .gns-login-card h2 {
+    font-size: 19px;
+  }
+
+  .gns-login-role-information {
+    gap: 6px;
+  }
+
+  .gns-login-feature-tabs button {
+    font-size: 11px;
+  }
+}
+
+
+/* Accessibility: Reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+
+  .gns-login-page * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -243,33 +243,136 @@
   }
 }
 
-/* MOBILE RESPONSIVE */
+/* ===================================
+   COMPACT MOBILE LOADER
+=================================== */
 
-@media (max-width: 480px) {
+@media (max-width: 767px) {
+
+  .gns-loader-overlay {
+    padding: 12px;
+  }
 
   .gns-loader-card {
-    max-width: 245px;
-    padding: 25px 20px;
-    border-radius: 20px;
+    width: 100%;
+    max-width: 180px;
+
+    padding: 18px 14px;
+    border-radius: 16px;
+
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.10);
+  }
+
+  /* Smaller rotating spinner */
+
+  .gns-loader-animation {
+    width: 40px;
+    height: 40px;
+
+    margin-bottom: 10px;
+  }
+
+  .gns-loader-ring {
+    border-width: 2px;
+  }
+
+  /* Smaller shop icon */
+
+  .gns-loader-icon {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+
+  .gns-loader-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* Compact branding */
+
+  .gns-loader-brand {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+  }
+
+  /* Loading message */
+
+  .gns-loader-message {
+    margin: 8px 0 12px;
+
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  /* Thin progress bar */
+
+  .gns-loader-progress {
+    height: 3px;
+    max-width: 125px;
+  }
+
+  /* Hide tagline on mobile */
+
+  .gns-loader-tagline {
+    display: none;
+  }
+
+  /* Reduce background blur */
+
+  .gns-loader-fullscreen {
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+
+    background: rgba(15, 23, 42, 0.25);
+  }
+
+  /* Compact inline loader */
+
+  .gns-loader-inline {
+    min-height: 110px;
+    padding: 8px;
+  }
+
+  .gns-loader-inline .gns-loader-card {
+    padding: 10px;
+    box-shadow: none;
+  }
+}
+
+/* EXTRA SMALL DEVICES */
+
+@media (max-width: 360px) {
+
+  .gns-loader-card {
+    max-width: 160px;
+    padding: 14px 12px;
   }
 
   .gns-loader-animation {
-    width: 62px;
-    height: 62px;
+    width: 34px;
+    height: 34px;
   }
 
   .gns-loader-icon {
-    width: 42px;
-    height: 42px;
-    font-size: 21px;
+    width: 24px;
+    height: 24px;
+    font-size: 12px;
+  }
+
+  .gns-loader-icon svg {
+    width: 12px;
+    height: 12px;
   }
 
   .gns-loader-brand {
-    font-size: 20px;
+    font-size: 14px;
   }
 
   .gns-loader-message {
-    font-size: 12px;
+    font-size: 10px;
   }
 }
 

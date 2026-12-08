@@ -1,53 +1,144 @@
+import React, { useContext } from "react";
+import { NavLink } from "react-router-dom";
+import { createPortal } from "react-dom";
 
-import React, { useContext, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import {
+  FaHome,
+  FaShoppingCart,
+  FaClipboardList,
+  FaUser,
+  FaBoxOpen,
+  FaUsers,
+  FaStore,
+  FaChartBar,
+  FaTachometerAlt,
+  FaSignOutAlt,
+} from "react-icons/fa";
+
 import "./HamburgerMenu.css";
+
 import { HOME_BY_ROLE } from "../../constants/HomeByRole";
 import { AuthContext } from "../../contexts/authcontext/AuthProvider";
 import Logout from "../LoginSignup/Logout";
-import JoinShopQR from "../customer/CustomerJoinShop/JoinShopQR";
+
+const menuItems = {
+  customer: [
+    {
+      name: "Home",
+      label: "Home",
+      path: HOME_BY_ROLE.customer,
+      icon: FaHome,
+      end: true,
+    },
+    {
+      name: "My Cart",
+      label: "My Cart",
+      path: "/customer/cart",
+      icon: FaShoppingCart,
+    },
+    {
+      name: "My Orders",
+      label: "Orders",
+      path: "/customer/orders",
+      icon: FaClipboardList,
+    },
+    {
+      name: "My Profile",
+      label: "Profile",
+      path: "/customer/profile",
+      icon: FaUser,
+    },
+    {
+      name: "Logout",
+      label: "Logout",
+      icon: FaSignOutAlt,
+    },
+  ],
+
+  shopkeeper: [
+    {
+      name: "Home",
+      label: "Home",
+      path: HOME_BY_ROLE.shopkeeper,
+      icon: FaHome,
+      end: true,
+    },
+    {
+      name: "Products",
+      label: "Products",
+      path: "/shopkeeper/inventory",
+      icon: FaBoxOpen,
+    },
+    {
+      name: "My Customers",
+      label: "Customers",
+      path: "/shopkeeper/mycustomers",
+      icon: FaUsers,
+    },
+    {
+      name: "Orders",
+      label: "Orders",
+      path: "/shopkeeper/orders",
+      icon: FaClipboardList,
+    },
+    {
+      name: "Profile",
+      label: "Profile",
+      path: "/shopkeeper/profile",
+      icon: FaUser,
+    },
+    {
+      name: "Logout",
+      label: "Logout",
+      icon: FaSignOutAlt,
+    },
+  ],
+
+  superadmin: [
+    {
+      name: "Dashboard",
+      label: "Dashboard",
+      path: "/",
+      icon: FaTachometerAlt,
+      end: true,
+    },
+    {
+      name: "Users",
+      label: "Users",
+      path: "/users",
+      icon: FaUsers,
+    },
+    {
+      name: "Shops",
+      label: "Shops",
+      path: "/shops",
+      icon: FaStore,
+    },
+    {
+      name: "Reports",
+      label: "Reports",
+      path: "/reports",
+      icon: FaChartBar,
+    },
+    {
+      name: "Logout",
+      label: "Logout",
+      icon: FaSignOutAlt,
+    },
+  ],
+};
 
 const HamburgerMenu = () => {
-  const [open, setOpen] = useState(false);
   const { user } = useContext(AuthContext);
-  const location = useLocation();
 
   const role = user;
-
-  const menuItems = {
-    customer: [
-      { name: "Home", path: HOME_BY_ROLE.customer },
-      // { name: "Subscribed Shops", path: "/customer/visited-shops" },
-      { name: "My Cart", path: "/customer/cart" },
-      { name: "My Orders", path: "/customer/orders" },
-      { name: "My Profile", path: "/customer/profile" },
-      // { name: "Notifications", path: "/customer/notifications" },
-      { name: "Logout", path: "/login" },
-    ],
-
-    shopkeeper: [
-      { name: "Home", path: HOME_BY_ROLE.shopkeeper },
-      { name: "Products", path: "/shopkeeper/inventory" },
-      { name: "My Customers", path: "/shopkeeper/mycustomers" },
-      { name: "Orders", path: "/shopkeeper/orders" },
-      { name: "Profile", path: "/shopkeeper/profile" },
-      { name: "Logout", path: "/login" },
-    ],
-
-    superadmin: [
-      { name: "Dashboard", path: "/" },
-      { name: "Users", path: "/users" },
-      { name: "Shops", path: "/shops" },
-      { name: "Reports", path: "/reports" },
-      { name: "Logout", path: "/login" },
-    ],
-  };
-
   const items = menuItems[role] || [];
 
-  const closeMenu = () => setOpen(false);
+  // =====================================
+  // DESKTOP MENU ITEMS
+  // =====================================
 
-  const renderMenuItem = (item) => {
+  const renderDesktopItem = (item) => {
     if (item.name === "Logout") {
       return (
         <span className="navbar-logout">
@@ -57,81 +148,118 @@ const HamburgerMenu = () => {
     }
 
     return (
-      <Link
+      <NavLink
         to={item.path}
-        className={
-          location.pathname === item.path
-            ? "navbar-link active"
-            : "navbar-link"
+        end={item.end}
+        className={({ isActive }) =>
+          `navbar-link ${isActive ? "active" : ""}`
         }
-        onClick={closeMenu}
       >
         {item.name}
-      </Link>
+      </NavLink>
+    );
+  };
+
+  // =====================================
+  // MOBILE MENU ITEMS
+  // =====================================
+
+  const renderMobileItem = (item) => {
+    const Icon = item.icon;
+
+    if (item.name === "Logout") {
+      return (
+        <div className="gns-bottom-logout">
+
+          <span
+            className="gns-bottom-icon"
+            aria-hidden="true"
+          >
+            <Icon />
+          </span>
+
+          <span
+            className="gns-bottom-label"
+            aria-hidden="true"
+          >
+            Logout
+          </span>
+
+          <div className="gns-bottom-logout-action">
+            <Logout />
+          </div>
+
+        </div>
+      );
+    }
+
+    return (
+      <NavLink
+        to={item.path}
+        end={item.end}
+        aria-label={item.name}
+        className={({ isActive }) =>
+          `gns-bottom-link ${isActive ? "active" : ""}`
+        }
+      >
+        <span className="gns-bottom-icon">
+          <Icon aria-hidden="true" />
+        </span>
+
+        <span className="gns-bottom-label">
+          {item.label}
+        </span>
+      </NavLink>
     );
   };
 
   return (
-    <nav className="responsive-navbar">
-      {/* Desktop and tablet navbar */}
-      <div className="desktop-nav">
-  <img
-    src="/getNearShopLogo.png"
-    alt="GetNearShop Logo"
-    className="navbar-logo"
-  />
-  {/* <JoinShopQR></JoinShopQR> */}
+    <>
+      {/* DESKTOP NAVIGATION */}
 
-  <ul>
-    {items.map((item) => (
-      <li key={item.name}>{renderMenuItem(item)}</li>
-    ))}
-  </ul>
-</div>
-
-      {/* Mobile hamburger button */}
-      <button
-        type="button"
-        className={`hamburger-icon ${open ? "active" : ""}`}
-        onClick={() => setOpen(!open)}
-        aria-label={open ? "Close navigation menu" : "Open navigation menu"}
-        aria-expanded={open}
-        aria-controls="mobile-menu"
+      <nav
+        className="responsive-navbar"
+        aria-label="Desktop navigation"
       >
-        <span></span>
-        <span></span>
-        <span></span>
-      </button>
+        <div className="desktop-nav">
 
-      {/* Mobile backdrop */}
-      {open && (
-        <div
-          className="menu-backdrop"
-          onClick={closeMenu}
-          aria-hidden="true"
-        />
-      )}
+          <img
+            src="/getNearShopLogo.png"
+            alt="GetNearShop Logo"
+            className="navbar-logo"
+          />
 
-      {/* Mobile sidebar */}
-      <div
-        id="mobile-menu"
-        className={`menu-overlay ${open ? "open" : ""}`}
-        aria-hidden={!open}
-      >
-            <img
-        src="/getNearShopLogo.png"
-        alt="GetNearShop Logo"
-        className="mobnavbar-logo"
-      />
-        <ul>
-          {items.map((item) => (
-            <li key={item.name} onClick={closeMenu}>
-              {renderMenuItem(item)}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </nav>
+          <ul>
+            {items.map((item) => (
+              <li key={item.name}>
+                {renderDesktopItem(item)}
+              </li>
+            ))}
+          </ul>
+
+        </div>
+      </nav>
+
+      {/* MOBILE BOTTOM NAVIGATION */}
+
+      {items.length > 0 &&
+        createPortal(
+          <nav
+            className="gns-bottom-nav"
+            aria-label="Mobile navigation"
+          >
+            {items.map((item) => (
+              <div
+                className="gns-bottom-item"
+                key={item.name}
+              >
+                {renderMobileItem(item)}
+              </div>
+            ))}
+          </nav>,
+          document.body
+        )}
+    </>
   );
 };
 

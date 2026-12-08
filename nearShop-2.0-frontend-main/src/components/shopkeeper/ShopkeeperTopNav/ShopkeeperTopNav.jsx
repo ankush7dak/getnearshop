@@ -247,7 +247,7 @@ export default function ShopkeeperTopNav() {
 
         const shop =
           profileResponse.data?.shopDTO;
-    console.log(shop + 'shop check');
+        console.log(shop + 'shop check');
         // No registered shop
         if (!shop || shop.id == null) {
 
@@ -312,7 +312,7 @@ export default function ShopkeeperTopNav() {
         // a recently saved shop status
         if (
           fetchVersion ===
-            mutationVersionRef.current &&
+          mutationVersionRef.current &&
           !updatingRef.current
         ) {
 
@@ -429,86 +429,86 @@ export default function ShopkeeperTopNav() {
   //       }
   //     );
   const saveShopStatus = async (
-  isActive,
-  reopenAt = null
-) => {
+    isActive,
+    reopenAt = null
+  ) => {
 
-  if (
-    loading ||
-    shopApproved !== "APPROVED" ||
-    updatingRef.current
-  ) {
-    throw new Error(
-      "Shop status is currently unavailable."
-    );
-  }
-
-  updatingRef.current = true;
-
-  mutationVersionRef.current += 1;
-
-  setUpdatingStatus(true);
-
-  try {
-
-    const response = await axios.post(
-      `${LINKS.API_BASE_URL}/api/shop/updateShopStatus`,
-      null,
-      {
-        withCredentials: true,
-
-        params: {
-          isActive: isActive,
-
-          ...(!isActive && reopenAt
-            ? { dateTime: reopenAt }
-            : {}),
-        },
-      }
-    );
-
-    // Backend returns true or false directly
-    const updatedStatus = normalizeBoolean(
-      response.data
-    );
-
-    if (updatedStatus === null) {
+    if (
+      loading ||
+      shopApproved !== "APPROVED" ||
+      updatingRef.current
+    ) {
       throw new Error(
-        "Invalid shop status response."
+        "Shop status is currently unavailable."
       );
     }
 
-    setShopOpen(updatedStatus);
-
-    setExpectedReopenAt(
-      updatedStatus ? null : reopenAt
-    );
-
-    setNow(Date.now());
-
-  } catch (err) {
-
-    console.error(
-      "Shop status update failed:",
-      err
-    );
-
-    throw new Error(
-      err.response?.data?.message ||
-      err.response?.data?.detail ||
-      err.message ||
-      "Unable to update shop status."
-    );
-
-  } finally {
-
-    updatingRef.current = false;
+    updatingRef.current = true;
 
     mutationVersionRef.current += 1;
 
-    setUpdatingStatus(false);
-  }
-};
+    setUpdatingStatus(true);
+
+    try {
+
+      const response = await axios.post(
+        `${LINKS.API_BASE_URL}/api/shop/updateShopStatus`,
+        null,
+        {
+          withCredentials: true,
+
+          params: {
+            isActive: isActive,
+
+            ...(!isActive && reopenAt
+              ? { dateTime: reopenAt }
+              : {}),
+          },
+        }
+      );
+
+      // Backend returns true or false directly
+      const updatedStatus = normalizeBoolean(
+        response.data
+      );
+
+      if (updatedStatus === null) {
+        throw new Error(
+          "Invalid shop status response."
+        );
+      }
+
+      setShopOpen(updatedStatus);
+
+      setExpectedReopenAt(
+        updatedStatus ? null : reopenAt
+      );
+
+      setNow(Date.now());
+
+    } catch (err) {
+
+      console.error(
+        "Shop status update failed:",
+        err
+      );
+
+      throw new Error(
+        err.response?.data?.message ||
+        err.response?.data?.detail ||
+        err.message ||
+        "Unable to update shop status."
+      );
+
+    } finally {
+
+      updatingRef.current = false;
+
+      mutationVersionRef.current += 1;
+
+      setUpdatingStatus(false);
+    }
+  };
 
   //     const updatedStatus =
   //       normalizeBoolean(
@@ -671,29 +671,27 @@ export default function ShopkeeperTopNav() {
               <div className="shop-status-container">
 
                 <span
-                  className={`shop-status-label ${
-                    shopOpen === null
+                  className={`shop-status-label ${shopOpen === null
                       ? "unavailable"
                       : shopOpen
-                      ? "open"
-                      : "closed"
-                  }`}
+                        ? "open"
+                        : "closed"
+                    }`}
                 >
                   {shopOpen === null
                     ? "Unavailable"
                     : shopOpen
-                    ? "Open"
-                    : "Closed"}
+                      ? "Open"
+                      : "Closed"}
                 </span>
 
                 <button
                   type="button"
 
-                  className={`shop-status-toggle ${
-                    shopOpen
+                  className={`shop-status-toggle ${shopOpen
                       ? "is-open"
                       : "is-closed"
-                  }`}
+                    }`}
 
                   onClick={
                     handleShopStatusToggle
@@ -748,11 +746,10 @@ export default function ShopkeeperTopNav() {
                 <button
                   type="button"
 
-                  className={`sk-reopen-info ${
-                    reopeningOverdue
+                  className={`sk-reopen-info ${reopeningOverdue
                       ? "overdue"
                       : ""
-                  }`}
+                    }`}
 
                   onClick={
                     handleEditReopenTime
@@ -866,7 +863,9 @@ export default function ShopkeeperTopNav() {
 
       ) : isApproved ? (
 
-        <Outlet />
+        <main className="main-content" data-scroll-container>
+          <Outlet />
+        </main>
 
       ) : shopRegistered ? (
 
@@ -875,11 +874,10 @@ export default function ShopkeeperTopNav() {
           <div className="sk-approval-card">
 
             <div
-              className={`sk-approval-icon ${
-                shopApproved === "REJECTED"
+              className={`sk-approval-icon ${shopApproved === "REJECTED"
                   ? "rejected"
                   : "pending"
-              }`}
+                }`}
             >
               {shopApproved === "REJECTED"
                 ? <FaTimesCircle />
@@ -887,11 +885,10 @@ export default function ShopkeeperTopNav() {
             </div>
 
             <span
-              className={`sk-approval-badge ${
-                shopApproved === "REJECTED"
+              className={`sk-approval-badge ${shopApproved === "REJECTED"
                   ? "rejected"
                   : "pending"
-              }`}
+                }`}
             >
               {shopApproved === "REJECTED"
                 ? "Application rejected"
