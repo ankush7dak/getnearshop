@@ -30,6 +30,7 @@ import Loading from "../../Loading/Loading";
 import ShopRegistration from "../ShopRegistration/ShopRegistration";
 
 import ReopenShopModal from "./ReopenShopModal/ReopenShopModal";
+import NotificationBell from "../../Notifications/NotificationBell";
 
 
 const normalizeBoolean = (value) => {
@@ -782,7 +783,9 @@ export default function ShopkeeperTopNav() {
 
         )}
 
-
+        <NotificationBell
+  route="/shopkeeper/notifications"
+/>
         {/* SHOP NAME */}
 
         <div className="sk-shop-identity">

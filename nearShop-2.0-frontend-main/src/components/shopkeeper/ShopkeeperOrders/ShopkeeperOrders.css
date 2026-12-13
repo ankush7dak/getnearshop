@@ -753,14 +753,14 @@
   html,
   body,
   #root {
-    width: 100%;
+    width: 100vw;
     max-width: 100%;
     margin: 0;
     overflow-x: hidden;
   }
 
   .orders-page {
-    width: 100%;
+    width: 100vw;
     max-width: 100%;
     min-width: 0;
     padding: 16px 12px;

@@ -461,7 +461,6 @@ export default function NearShopSearchPage() {
   const [shopSearch, setShopSearch] = useState(typeof prefs.shopSearch === "string" ? prefs.shopSearch : "");
   const [shopCategory, setShopCategory] = useState(typeof prefs.shopCategory === "string" ? prefs.shopCategory : "All");
   const [range, setRange] = useState(DISTANCES.includes(prefs.range) ? prefs.range : 1);
-  const [shopPage, setShopPage] = useState(0);
   const [shops, setShops] = useState([]);
   const [moreShops, setMoreShops] = useState(false);
   const [categories, setCategories] = useState([]);
@@ -489,6 +488,8 @@ export default function NearShopSearchPage() {
   const [cartRefresh, setCartRefresh] = useState(0);
   const [productRefresh, setProductRefresh] = useState(0);
   const sentinel = useRef(null);
+  const shopSentinel = useRef(null);
+  const shopSession = useRef(null);
   const cartLock = useRef(false);
   const cartRequest = useRef(null);
   const productSession = useRef(null);
@@ -524,17 +525,104 @@ export default function NearShopSearchPage() {
     get("/api/shop/getAllShopCategories", {}, controller.signal).then(r => { if (!controller.signal.aborted) setCategories(names(r.data)); }).catch(e => { if (!cancelled(e)) setCategoryError("Unable to load shop categories."); });
     return () => controller.abort();
   }, [refresh]);
-  // under dev
+  // Shop list pagination: one request at a time, append unique shops.
+  const loadShops = useCallback(async (session) => {
+    if (
+      !session || session !== shopSession.current || session.busy ||
+      !session.more || session.controller.signal.aborted
+    ) return;
+
+    session.busy = true;
+    setShopLoading(true);
+    setShopError("");
+
+    try {
+      const response = await get("/api/customer/getShopData", {
+        ...session.params,
+        shopPage: session.page,
+        shopSize: SIZE,
+      }, session.controller.signal);
+
+      if (session !== shopSession.current || session.controller.signal.aborted) return;
+
+      const { list, more } = unpack(response.data, "shopDTOList");
+      const unique = list.filter(shop => {
+        if (shop?.id == null) return false;
+        const id = String(shop.id);
+        if (session.seen.has(id)) return false;
+        session.seen.add(id);
+        return true;
+      });
+
+      setShops(previous => [...previous, ...unique]);
+      session.page += 1;
+      // Stop if the server repeats a page without any new shop IDs.
+      session.more = more && unique.length > 0;
+      setMoreShops(session.more);
+    } catch (error) {
+      if (!cancelled(error) && session === shopSession.current && !session.controller.signal.aborted) {
+        setShopError("Unable to load shops. Please try again.");
+      }
+    } finally {
+      session.busy = false;
+      if (session === shopSession.current && !session.controller.signal.aborted) {
+        setShopLoading(false);
+      }
+    }
+  }, []);
+
+  // Start from page zero whenever search, filters, location or reload changes.
+  // Do not reset merely because a customer opens a shop or returns to the list.
   useEffect(() => {
-    if (shopId != null || locating || !location || shopPending) return;
-    const controller = new AbortController();
-    setShopLoading(true); setShopError(""); setMoreShops(false); setShops([]);
-    get("/api/customer/getShopData", { shopSearch: shopQuery, shopCategory: shopCategory === "All" ? "" : shopCategory, shopDistanceRange: range, shopPage, shopSize: SIZE, userLatitude: location.lat, userLongitude: location.lng, searchLinkedShop: searchLinkedShop }, controller.signal)
-      .then(r => { if (controller.signal.aborted) return; const { list, more } = unpack(r.data, "shopDTOList"); setShops(list.filter(s => s?.id != null)); setMoreShops(more); })
-      .catch(e => { if (!cancelled(e)) setShopError("Unable to load shops. Please try again."); })
-      .finally(() => { if (!controller.signal.aborted) setShopLoading(false); });
-    return () => controller.abort();
-  }, [shopId, locating, location, shopPending, shopQuery, shopCategory, range, shopPage, refresh, searchLinkedShop]);
+    setShops([]);
+    setMoreShops(false);
+    setShopError("");
+    setShopLoading(false);
+
+    if (locating || !location || shopPending) return;
+
+    const session = {
+      controller: new AbortController(),
+      params: {
+        shopSearch: shopQuery,
+        shopCategory: shopCategory === "All" ? "" : shopCategory,
+        shopDistanceRange: range,
+        userLatitude: location.lat,
+        userLongitude: location.lng,
+        searchLinkedShop,
+      },
+      page: 0,
+      busy: false,
+      more: true,
+      seen: new Set(),
+    };
+
+    shopSession.current = session;
+    loadShops(session);
+
+    return () => {
+      session.controller.abort();
+      if (shopSession.current === session) shopSession.current = null;
+    };
+  }, [locating, location, shopPending, shopQuery, shopCategory, range, refresh, searchLinkedShop, loadShops]);
+
+  // Request the next page when the bottom of the shop list is near the viewport.
+  useEffect(() => {
+    if (
+      shopId != null || locating || !location || shopPending ||
+      !shopSentinel.current || !moreShops || shopLoading || shopError ||
+      typeof IntersectionObserver === "undefined"
+    ) return;
+
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        loadShops(shopSession.current);
+      }
+    }, { rootMargin: "180px" });
+
+    observer.observe(shopSentinel.current);
+    return () => observer.disconnect();
+  }, [shopId, locating, location, shopPending, moreShops, shopLoading, shopError, shops.length, loadShops]);
 
   useEffect(() => {
     setSubcategories([]); setSubError("");
@@ -543,18 +631,9 @@ export default function NearShopSearchPage() {
     get("/api/customer/getSelectedShopSubCategories", { shopId }, controller.signal).then(r => { if (!controller.signal.aborted) setSubcategories(names(r.data)); }).catch(e => { if (!cancelled(e)) setSubError("Unable to load product categories."); });
     return () => controller.abort();
   }, [shopId, refresh]);
-  //dev 1
   const toggleSearchLinkedShop = (linkedOnly) => {
-
     if (searchLinkedShop === linkedOnly) return;
-
     setSearchLinkedShop(linkedOnly);
-    setShopPage(0);
-    setShops([]);
-    setMoreShops(false);
-    setShopError("");
-    setShopLoading(true);
-
   };
 
   const loadProducts = useCallback(async (session) => {
@@ -642,6 +721,7 @@ export default function NearShopSearchPage() {
   useBackButton(selected !== null, back);
   const openCart = () => navigate("/customer/cart");
   const loadingShops = locating || shopPending || (!!location && shopLoading);
+  const showShopResults = !!location && !locating && !shopPending;
   const count = Object.values(cart).reduce((sum, v) => sum + (validNumber(v) && Number(v) > 0 ? Number(v) : 0), 0);
   return <main className="nearshop-page">
     <header className="nearshop-heading">
@@ -702,17 +782,26 @@ export default function NearShopSearchPage() {
           searchLinkedShop
             ? "Search your linked shops..."
             : "Discover new shops..."
-        } value={shopSearch} onChange={e => { setShopSearch(e.target.value); setShopPage(0); }} /></div>
-        <select className="shop-filter-select" aria-label="Shop category" value={shopCategory} onChange={e => { setShopCategory(e.target.value); setShopPage(0); }}><option value="All">All categories</option>{[...new Set([...categories, ...(shopCategory !== "All" ? [shopCategory] : [])])].filter(c => c !== "All").map(c => <option key={c}>{c}</option>)}</select>
-        <select className="shop-filter-select" aria-label="Distance" value={range} onChange={e => { setRange(Number(e.target.value)); setShopPage(0); }}>{DISTANCES.map(d => <option key={d} value={d}>Within {d} km</option>)}</select>
+        } value={shopSearch} onChange={e => setShopSearch(e.target.value)} /></div>
+        <select className="shop-filter-select" aria-label="Shop category" value={shopCategory} onChange={e => setShopCategory(e.target.value)}><option value="All">All categories</option>{[...new Set([...categories, ...(shopCategory !== "All" ? [shopCategory] : [])])].filter(c => c !== "All").map(c => <option key={c}>{c}</option>)}</select>
+        <select className="shop-filter-select" aria-label="Distance" value={range} onChange={e => setRange(Number(e.target.value))}>{DISTANCES.map(d => <option key={d} value={d}>Within {d} km</option>)}</select>
 
       </section>
       <section className="shops-section" aria-busy={loadingShops}>
-        <div className="section-heading"><p>Choose a shop to explore its products.</p><span className="result-count">{loadingShops ? "Loading…" : `${shops.length} on this page`}</span></div>
-        <ErrorNotice message={shopError} retry={reload} />
-        {loadingShops ? <p className="products-loading" role="status">{locating ? "Getting your location…" : "Loading shops…"}</p> : location && !shopError && shops.length === 0 ? <div className="nearshop-empty"><FaStore /><h3>No shops found</h3><p>Try another search, distance or previous page.</p></div> : null}
-        {/* {location && !loadingShops && !shopError && <div className="shop-card-grid">{shops.map(shop => { const distance = distanceKm(location, shop); return <article key={shop.id} className="shop-card-near-shop"><button type="button" className="shop-card-select" onClick={() => selectShop(shop)}><span className="shop-avatar"><SafeImage src={shop.logoUrl || shop.logo_url} alt="" fallback={<FaStore aria-hidden="true" />} /></span><span className="shop-main"><span className="shop-title-row"><span className="shop-name">{shop.shopName || "Unnamed shop"}</span><span className={`shop-status ${active(shop) ? "open" : "closed"}`}>{active(shop) ? "Open" : "Closed"}</span></span><span className="category">{shop.categoryName || "Local store"}</span><span className="shop-meta"><span className="rating"><FaStar aria-hidden="true" />{shop.rating ?? "New"}</span>{distance !== null && <span className="distance">{distance} km away</span>}</span><ShopReopeningInfo shop={shop} now={now} /></span></button></article>; })}</div>} */}
-        {location && !loadingShops && !shopError && (
+        <div className="section-heading">
+          <p>Choose a shop to explore its products.</p>
+          <span className="result-count">
+            {loadingShops && (!showShopResults || shops.length === 0) ? "Loading…" : `${showShopResults ? shops.length : 0} shops loaded`}
+          </span>
+        </div>
+        <ErrorNotice message={showShopResults ? shopError : ""} retry={() => loadShops(shopSession.current)} />
+        {loadingShops && (!showShopResults || shops.length === 0) && (
+          <p className="products-loading" role="status">{locating ? "Getting your location…" : "Loading shops…"}</p>
+        )}
+        {showShopResults && !shopLoading && !shopError && shops.length === 0 && (
+          <div className="nearshop-empty"><FaStore /><h3>No shops found</h3><p>Try another search, category or distance.</p></div>
+        )}
+        {showShopResults && shops.length > 0 && (
           <div className="shop-card-grid">
 
             {shops.map(shop => {
@@ -822,7 +911,24 @@ export default function NearShopSearchPage() {
 
           </div>
         )}
-        {location && <nav className="shop-pagination" aria-label="Shop pages"><button type="button" disabled={shopPage === 0 || loadingShops} onClick={() => setShopPage(p => Math.max(0, p - 1))}>Previous</button><span>Page {shopPage + 1}</span><button type="button" disabled={!moreShops || loadingShops || !!shopError} onClick={() => setShopPage(p => p + 1)}>Next</button></nav>}
+        {showShopResults && shopLoading && shops.length > 0 && (
+          <p className="products-loading" role="status">Loading more shops…</p>
+        )}
+        {showShopResults && moreShops && !shopError && (
+          <div ref={shopSentinel} className="product-sentinel">
+            <button
+              type="button"
+              className="cart-summary-button secondary"
+              disabled={shopLoading}
+              onClick={() => loadShops(shopSession.current)}
+            >
+              Load more shops
+            </button>
+          </div>
+        )}
+        {showShopResults && !moreShops && !shopLoading && !shopError && shops.length > 0 && (
+          <p className="products-end">You have reached the end of the shops.</p>
+        )}
       </section>
     </> : <section className="product-container" aria-label="Shop products">
       <ShopProfile shop={selected} back={back} openCart={() => navigate("/customer/cart")} count={count} cartBusy={cartBusy} now={now} />

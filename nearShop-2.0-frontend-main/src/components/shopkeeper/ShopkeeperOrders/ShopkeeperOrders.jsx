@@ -17,7 +17,7 @@ import { LINKS } from "../../../constants/LinksUtility";
 const BASE_API = `${LINKS.API_BASE_URL}/api/shop`;
 const API = `${BASE_API}/orders`;
 
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 2;
 
 const STATUS_TABS = [
   "ALL",

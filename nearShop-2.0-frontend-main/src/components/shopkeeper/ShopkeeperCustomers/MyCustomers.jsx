@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import {
   FaUsers,
@@ -17,6 +17,7 @@ import { LINKS } from "../../../constants/LinksUtility";
 import "./MyCustomers.css";
 
 const API = LINKS.API_BASE_URL;
+const PAGE_SIZE = 10;
 
 // ========================================
 // CUSTOMER AVATAR
@@ -82,79 +83,95 @@ export default function MyCustomers() {
 
   const closeTimer = useRef(null);
 
-  // ========================================
-  // FETCH CUSTOMERS
-  // ========================================
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [totalCustomers, setTotalCustomers] = useState(null);
+  const [totalMatching, setTotalMatching] = useState(0);
+  const sentinelRef = useRef(null);
+  const requestRef = useRef(null);
+  const nextPageRef = useRef(0);
 
-  const fetchCustomers = useCallback(async () => {
-    try {
+  const loadPage = useCallback(async (reset = false) => {
+    if (!reset && requestRef.current) return;
+    if (reset) requestRef.current?.abort();
+
+    const controller = new AbortController();
+    requestRef.current = controller;
+    const page = reset ? 0 : nextPageRef.current;
+    const search = searchText.trim();
+
+    if (reset) {
+      nextPageRef.current = 0;
+      setCustomers([]);
+      setHasMore(false);
       setLoading(true);
-      setPageError("");
-
-      const response = await axios.get(
-        `${API}/api/shop/customers`,
-        {
-          withCredentials: true,
-        }
-      );
-
-      const data = response.data;
-
-      if (Array.isArray(data)) {
-        setCustomers(data);
-      } else if (Array.isArray(data?.content)) {
-        setCustomers(data.content);
-      } else if (Array.isArray(data?.customers)) {
-        setCustomers(data.customers);
-      } else {
-        setCustomers([]);
-      }
-    } catch (err) {
-      console.error("Failed to fetch customers:", err);
-
-      setPageError(
-        err.response?.data?.message ||
-          "Could not load customers. Please try again."
-      );
-    } finally {
-      setLoading(false);
+      setLoadingMore(false);
+    } else {
+      setLoadingMore(true);
     }
-  }, []);
+    setPageError("");
+
+    try {
+      const { data } = await axios.get(`${API}/api/shop/customers`, {
+        params: { page, size: PAGE_SIZE, search },
+        withCredentials: true,
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
+      if (!Array.isArray(data?.content) || typeof data.last !== "boolean") {
+        throw new Error("Customers API must return a paginated response.");
+      }
+      setCustomers(previous => {
+        const combined = reset ? data.content : [...previous, ...data.content];
+        return [...new Map(combined.map(c => [String(c.customerId), c])).values()];
+      });
+      setTotalMatching(data.totalElements);
+      if (typeof data.totalCustomers === "number") {
+        setTotalCustomers(data.totalCustomers);
+      } else if (!search) {
+        setTotalCustomers(data.totalElements);
+      }
+      nextPageRef.current = page + 1;
+      setHasMore(!data.last && data.content.length > 0);
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      setPageError(err.response?.data?.message || err.message ||
+        "Could not load customers. Please try again.");
+    } finally {
+      if (requestRef.current === controller) {
+        requestRef.current = null;
+        setLoading(false);
+        setLoadingMore(false);
+      }
+    }
+  }, [searchText]);
+
+  const fetchCustomers = useCallback(() => loadPage(true), [loadPage]);
 
   useEffect(() => {
     fetchCustomers();
-
     return () => {
-      if (closeTimer.current) {
-        clearTimeout(closeTimer.current);
-      }
+      requestRef.current?.abort();
+      requestRef.current = null;
     };
   }, [fetchCustomers]);
 
-  // ========================================
-  // SEARCH / FILTER CUSTOMERS
-  // ========================================
+  useEffect(() => () => {
+    if (closeTimer.current) clearTimeout(closeTimer.current);
+  }, []);
 
-  const filteredCustomers = useMemo(() => {
-    const query = searchText.trim().toLowerCase();
+  useEffect(() => {
+    const target = sentinelRef.current;
+    if (!target || !hasMore || loading || loadingMore || pageError) return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries[0].isIntersecting) loadPage(false);
+    }, { root: null, rootMargin: "0px 0px 200px 0px", threshold: 0 });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [hasMore, loading, loadingMore, pageError, loadPage]);
 
-    if (!query) return customers;
-
-    return customers.filter((customer) => {
-      const fields = [
-        customer.name,
-        customer.customerName,
-        customer.customerId,
-        customer.mobile,
-        customer.phone,
-        customer.email,
-      ];
-
-      return fields.some((value) =>
-        String(value ?? "").toLowerCase().includes(query)
-      );
-    });
-  }, [customers, searchText]);
+  // Search is performed by the backend across all linked customers.
+  const filteredCustomers = customers;
 
   // ========================================
   // DATE FORMATTER
@@ -268,7 +285,7 @@ export default function MyCustomers() {
   // ========================================
 
   const isAlreadyAdded = foundCustomer
-    ? customers.some(
+    ? foundCustomer.alreadyLinked === true || customers.some(
         (customer) =>
           String(customer.customerId) ===
           String(foundCustomer.customerId)
@@ -378,7 +395,7 @@ export default function MyCustomers() {
 
         <div>
           <span>Total Customers</span>
-          <strong>{customers.length}</strong>
+          <strong>{totalCustomers ?? "—"}</strong>
           <small>Linked to your shop</small>
         </div>
       </div>
@@ -391,7 +408,7 @@ export default function MyCustomers() {
 
           <p>
             {filteredCustomers.length} customer
-            {filteredCustomers.length !== 1 ? "s" : ""} shown
+            {filteredCustomers.length !== 1 ? "s" : ""} shown of {totalMatching}
           </p>
         </div>
 
@@ -448,7 +465,7 @@ export default function MyCustomers() {
           <div className="mc-spinner" />
           <p>Loading your customers...</p>
         </div>
-      ) : filteredCustomers.length === 0 ? (
+      ) : filteredCustomers.length === 0 && !pageError ? (
         <div className="mc-empty-state">
           <div className="mc-empty-icon">
             <FaUsers />
@@ -542,6 +559,26 @@ export default function MyCustomers() {
             </article>
           ))}
         </div>
+      )}
+
+      {/* INFINITE SCROLL */}
+      {hasMore && !loading && (
+        <div ref={sentinelRef} className="mc-scroll-sentinel" aria-hidden="true" />
+      )}
+      {loadingMore && (
+        <div className="mc-pagination-state" role="status">
+          <div className="mc-spinner" />
+          <span>Loading more customers...</span>
+        </div>
+      )}
+      {pageError && !loading && (
+        <button type="button" className="mc-refresh-button"
+          onClick={() => loadPage(customers.length === 0)}>
+          Retry
+        </button>
+      )}
+      {!hasMore && !loading && !pageError && customers.length > 0 && (
+        <div className="mc-pagination-state">All customers loaded</div>
       )}
 
       {/* ADD CUSTOMER MODAL */}

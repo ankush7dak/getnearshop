@@ -51,7 +51,6 @@ function App() {
 
         <AppUpdateManager />
         <ScrollToTop />
-
         <Routes>
 
           {/* ==========================================
@@ -105,6 +104,10 @@ function App() {
               path="cart"
               element={<MyCart />}
             />
+                      <Route
+  path="notifications"
+  element={<NotificationsPage />}
+/>
           </Route>
 
 
@@ -164,7 +167,12 @@ function App() {
               path="mycustomers"
               element={<MyCustomers />}
             />
+                      <Route
+  path="notifications"
+  element={<NotificationsPage />}
+/>
           </Route>
+
 
 
           {/* ==========================================
@@ -188,6 +196,10 @@ function App() {
               path="dashboard"
               element={<AdminDashboard />}
             />
+            <Route
+  path="notifications"
+  element={<NotificationsPage />}
+/>
           </Route>
 
 

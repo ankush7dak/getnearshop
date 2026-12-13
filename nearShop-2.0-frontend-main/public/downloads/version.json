@@ -1,7 +1,7 @@
 {
-  "versionCode": 4,
-  "versionName": "1.0.4",
-  "minimumVersionCode": 3,
+  "versionCode": 5,
+  "versionName": "1.0.5",
+  "minimumVersionCode": 4,
   "downloadUrl": "https://getnearshop.in/downloads/getNearShop.apk",
   "releaseNotes": "Bug fixes and performance improvements."
 }

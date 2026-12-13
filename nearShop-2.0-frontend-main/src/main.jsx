@@ -9,6 +9,7 @@ const queryClient = new QueryClient();
 import { BrowserRouter } from "react-router-dom";
 import KeepAlive from './components/KeepAlive/KeepAlive.jsx';
 import { GoogleOAuthProvider } from "@react-oauth/google";
+import AuthenticatedNotificationWrapper from './components/AuthenticatedNotificationWrapper/AuthenticatedNotificationWrapper.jsx';
 
 const GOOGLE_CLIENT_ID = "143802123542-i0pts07f6rc1hp30jad2ial6f85mr4hi.apps.googleusercontent.com";
 
@@ -18,6 +19,7 @@ const GOOGLE_CLIENT_ID = "143802123542-i0pts07f6rc1hp30jad2ial6f85mr4hi.apps.goo
 createRoot(document.getElementById('root')).render(
   <StrictMode>
 <BrowserRouter>
+<AuthenticatedNotificationWrapper>
       <AuthProvider>
               <QueryClientProvider client={queryClient}>
 
@@ -26,7 +28,7 @@ createRoot(document.getElementById('root')).render(
   </GoogleOAuthProvider>
             <KeepAlive></KeepAlive>
             </QueryClientProvider>
-      </AuthProvider>
+      </AuthProvider></AuthenticatedNotificationWrapper>
       </BrowserRouter>
       
    </StrictMode>

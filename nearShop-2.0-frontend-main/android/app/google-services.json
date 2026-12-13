@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "45618088928",
+    "project_id": "getnearshop",
+    "storage_bucket": "getnearshop.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:45618088928:android:b72eb2cf52875f997bf985",
+        "android_client_info": {
+          "package_name": "com.nearshop.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBFuuU2FwRWamfmEXaIhteA2NCptoqPckY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

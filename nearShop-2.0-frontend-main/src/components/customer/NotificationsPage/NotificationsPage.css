@@ -1,367 +1,741 @@
 
-/* ============================
-   PAGE CONTAINER
-============================ */
+/* ======================================================
+   NOTIFICATION BELL
+====================================================== */
 
-.notification-container {
-  display: flex;
-  justify-content: center;
-  align-items: flex-start;
-  width: 100%;
-  box-sizing: border-box;
-  padding: 24px 16px;
-  position: relative;
+.gns-notification-bell {
+    position: relative;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+
+    flex-shrink: 0;
+
+    padding: 0;
+
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+
+    color: inherit;
+    font-size: 21px;
+
+    cursor: pointer;
+
+    -webkit-tap-highlight-color: transparent;
+
+    transition:
+        background 0.2s ease,
+        transform 0.2s ease;
 }
 
-.nearshop-notifications-page {
-  width: 100%;
-  max-width: 900px;
-  margin: 0 auto;
-  box-sizing: border-box;
-  min-width: 0;
+.gns-notification-bell:hover {
+    background: rgba(128, 128, 128, 0.12);
 }
 
-/* ============================
+.gns-notification-bell:active {
+    transform: scale(0.94);
+}
+
+
+/* NOTIFICATION COUNT BADGE */
+
+.gns-notification-badge {
+    position: absolute;
+
+    top: 0;
+    right: 0;
+
+    min-width: 19px;
+    height: 19px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 0 4px;
+
+    background: #dc2626;
+    color: #ffffff;
+
+    border: 1.5px solid #ffffff;
+    border-radius: 20px;
+
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+
+    white-space: nowrap;
+    pointer-events: none;
+
+    box-sizing: border-box;
+}
+
+
+/* ======================================================
+   NOTIFICATIONS PAGE
+====================================================== */
+
+.gns-notifications-page,
+.gns-notifications-page *,
+.gns-notifications-page *::before,
+.gns-notifications-page *::after {
+    box-sizing: border-box;
+}
+
+.gns-notifications-page {
+    width: 100%;
+    max-width: 850px;
+    min-width: 0;
+
+    margin: 0 auto;
+    padding: 22px 16px 40px;
+
+    font-family: inherit;
+}
+
+
+/* ======================================================
    HEADER
-============================ */
+====================================================== */
 
-.notifications-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 24px;
+.gns-notifications-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    gap: 12px;
+    margin-bottom: 18px;
 }
 
-.notifications-header h2 {
-  font-size: 28px;
-  margin: 0 0 6px;
-  color: #111827;
+.gns-notifications-header > div {
+    flex: 1;
+    min-width: 0;
 }
 
-.notifications-header p {
-  color: #6b7280;
-  font-size: 14px;
-  margin: 0;
+.gns-notifications-header h2 {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    margin: 0;
+
+    color: #14532d;
+
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1.3;
 }
 
-.notifications-header button {
-  background: #198754;
-  color: white;
-  border: none;
-  padding: 11px 16px;
-  border-radius: 10px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  white-space: nowrap;
-  transition: background 0.2s ease;
+.gns-notifications-header h2 svg {
+    flex-shrink: 0;
+    color: #16a34a;
 }
 
-.notifications-header button:hover {
-  background: #157347;
+.gns-notifications-header p {
+    margin: 5px 0 0;
+
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.4;
 }
 
-/* ============================
-   TABS
-============================ */
 
-.notification-tabs {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  margin-bottom: 20px;
-  padding-bottom: 4px;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
+/* ======================================================
+   MARK ALL AS READ
+====================================================== */
+
+.gns-read-all-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 7px;
+
+    min-height: 38px;
+    flex-shrink: 0;
+
+    padding: 9px 13px;
+
+    background: #dcfce7;
+    color: #15803d;
+
+    border: 1px solid #bbf7d0;
+    border-radius: 8px;
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+
+    white-space: nowrap;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease;
 }
 
-.notification-tabs button {
-  padding: 9px 16px;
-  border-radius: 999px;
-  border: 1px solid #e5e7eb;
-  background: #f9fafb;
-  color: #374151;
-  cursor: pointer;
-  white-space: nowrap;
-  font-size: 13px;
-  font-weight: 500;
-  transition: background 0.2s ease, color 0.2s ease;
+.gns-read-all-btn svg {
+    flex-shrink: 0;
 }
 
-.notification-tabs button:hover {
-  background: #ecfdf5;
+.gns-read-all-btn:hover:not(:disabled) {
+    background: #bbf7d0;
+    border-color: #86efac;
 }
 
-.notification-tabs button.active {
-  background: #198754;
-  border-color: #198754;
-  color: white;
+.gns-read-all-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
-/* ============================
+
+/* ======================================================
    NOTIFICATION LIST
-============================ */
+====================================================== */
 
-.notification-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  width: 100%;
+.gns-notifications-list {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    min-width: 0;
+
+    gap: 8px;
 }
 
-/* ============================
+
+/* ======================================================
    NOTIFICATION CARD
-============================ */
+====================================================== */
 
-.notification-card {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
+.gns-notification-card {
+    position: relative;
 
-  width: 100%;
-  box-sizing: border-box;
-  padding: 18px;
+    display: flex;
+    align-items: flex-start;
 
-  background: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
+    width: 100%;
+    min-width: 0;
 
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+    gap: 12px;
+    padding: 13px;
 
-  transition: box-shadow 0.2s ease;
+    background: #ffffff;
+
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+
+    text-align: left;
+    font-family: inherit;
+
+    cursor: pointer;
+
+    -webkit-tap-highlight-color: transparent;
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
 }
 
-.notification-card:hover {
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.07);
+.gns-notification-card:active {
+    background: #f1f5f9;
 }
 
-.notification-card.unread {
-  border-left: 4px solid #198754;
-  background: #f5fbf7;
+
+/* UNREAD NOTIFICATION */
+
+.gns-notification-card.gns-notification-unread {
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    border-left: 3px solid #16a34a;
 }
 
-/* ============================
-   LEFT CONTENT
-============================ */
-
-.notification-left {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  flex: 1;
-  min-width: 0;
+.gns-notification-card.gns-notification-unread:active {
+    background: #dcfce7;
 }
 
-.notification-left > div {
-  min-width: 0;
-  overflow-wrap: anywhere;
+
+/* HOVER ONLY FOR MOUSE-BASED DEVICES */
+
+@media (hover: hover) and (pointer: fine) {
+
+    .gns-notification-card:hover {
+        background: #f8fafc;
+        border-color: #86efac;
+
+        box-shadow: 0 2px 8px rgba(22, 163, 74, 0.07);
+    }
+
+    .gns-notification-card.gns-notification-unread:hover {
+        background: #e7fbed;
+    }
 }
 
-.notification-left h4 {
-  margin: 0 0 6px;
-  color: #111827;
-  font-size: 16px;
-  font-weight: 600;
+
+/* ======================================================
+   NOTIFICATION TYPE ICON
+====================================================== */
+
+.gns-notification-type-icon {
+    width: 42px;
+    height: 42px;
+
+    flex: 0 0 42px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #dcfce7;
+    color: #15803d;
+
+    border-radius: 11px;
+
+    font-size: 18px;
+    line-height: 1;
 }
 
-.notification-left p {
-  margin: 0 0 8px;
-  color: #4b5563;
-  font-size: 14px;
-  line-height: 1.5;
+.gns-notification-type-icon svg {
+    display: block;
+    flex-shrink: 0;
 }
 
-.notification-left small {
-  color: #9ca3af;
-  font-size: 12px;
+
+/* ======================================================
+   NOTIFICATION DETAILS
+====================================================== */
+
+.gns-notification-details {
+    flex: 1;
+    min-width: 0;
+
+    overflow-wrap: anywhere;
 }
 
-/* ============================
-   CATEGORY BADGES
-============================ */
+.gns-notification-title {
+    margin: 0;
 
-.badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+    color: #1e293b;
 
-  padding: 5px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: capitalize;
-  white-space: nowrap;
-  flex-shrink: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+
+    overflow-wrap: anywhere;
 }
 
-.badge.orders {
-  background: #dbeafe;
-  color: #1d4ed8;
+.gns-notification-unread .gns-notification-title {
+    font-weight: 700;
 }
 
-.badge.offers {
-  background: #dcfce7;
-  color: #15803d;
+.gns-notification-message {
+    margin: 4px 0 6px;
+
+    color: #475569;
+
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.5;
+
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
-.badge.system {
-  background: #fef3c7;
-  color: #92400e;
+.gns-notification-time {
+    display: block;
+
+    color: #64748b;
+
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.4;
+
+    overflow-wrap: anywhere;
 }
 
-/* ============================
-   ACTION BUTTONS
-============================ */
 
-.notification-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-shrink: 0;
+/* UNREAD INDICATOR */
+
+.gns-unread-dot {
+    width: 8px;
+    height: 8px;
+
+    flex: 0 0 8px;
+
+    margin-top: 6px;
+
+    background: #16a34a;
+    border-radius: 50%;
 }
 
-.notification-actions button {
-  border: none;
-  padding: 8px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-  background: #f3f4f6;
-  color: #374151;
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-  transition: background 0.2s ease;
+
+/* ======================================================
+   INFINITE SCROLL
+====================================================== */
+
+.gns-notification-scroll-trigger {
+    width: 100%;
+    height: 1px;
+    min-height: 1px;
+
+    flex-shrink: 0;
+
+    pointer-events: none;
 }
 
-.notification-actions button:hover {
-  background: #e5e7eb;
+
+/* LOADING STATE */
+
+.gns-notifications-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 9px;
+    padding: 18px 10px;
+
+    color: #64748b;
+
+    font-size: 12px;
+    line-height: 1.5;
 }
 
-.notification-actions button.danger {
-  background: #fee2e2;
-  color: #b91c1c;
+
+/* LOADING SPINNER */
+
+.gns-notification-spinner {
+    width: 22px;
+    height: 22px;
+
+    flex: 0 0 22px;
+
+    border: 3px solid #dcfce7;
+    border-top-color: #16a34a;
+    border-radius: 50%;
+
+    animation: gns-notification-spin 0.8s linear infinite;
 }
 
-.notification-actions button.danger:hover {
-  background: #fecaca;
+@keyframes gns-notification-spin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
 }
 
-/* ============================
+
+/* END OF NOTIFICATION LIST */
+
+.gns-notification-list-end {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 12px;
+
+    padding: 18px 5px;
+
+    color: #64748b;
+
+    font-size: 11px;
+    text-align: center;
+}
+
+.gns-notification-list-end::before,
+.gns-notification-list-end::after {
+    content: "";
+
+    flex: 1;
+    max-width: 80px;
+    height: 1px;
+
+    background: #e2e8f0;
+}
+
+
+/* ======================================================
    EMPTY STATE
-============================ */
+====================================================== */
 
-.empty-state {
-  text-align: center;
-  padding: 48px 16px;
-  color: #6b7280;
-  background: #f9fafb;
-  border: 1px dashed #d1d5db;
-  border-radius: 14px;
+.gns-notification-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    padding: 55px 15px;
+
+    text-align: center;
+    color: #64748b;
 }
 
-/* ============================
-   TABLET
-============================ */
+.gns-notification-empty > svg {
+    font-size: 46px;
+    color: #86efac;
+
+    margin-bottom: 14px;
+}
+
+.gns-notification-empty h3 {
+    margin: 0 0 7px;
+
+    font-size: 17px;
+    font-weight: 600;
+
+    color: #334155;
+}
+
+.gns-notification-empty p {
+    max-width: 280px;
+
+    margin: 0;
+
+    color: #64748b;
+
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+
+/* ======================================================
+   ERROR STATE
+====================================================== */
+
+.gns-notification-load-error {
+    padding: 18px 12px;
+
+    background: #fef2f2;
+
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+
+    text-align: center;
+
+    font-size: 13px;
+    color: #b91c1c;
+}
+
+.gns-notification-load-error p {
+    margin: 0 0 12px;
+    line-height: 1.5;
+}
+
+.gns-notification-load-error button {
+    min-height: 36px;
+
+    padding: 9px 18px;
+
+    background: #16a34a;
+    color: #ffffff;
+
+    border: none;
+    border-radius: 7px;
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+
+    cursor: pointer;
+}
+
+.gns-notification-load-error button:hover {
+    background: #15803d;
+}
+
+
+/* ======================================================
+   ACCESSIBILITY
+====================================================== */
+
+.gns-notification-bell:focus-visible,
+.gns-notification-card:focus-visible,
+.gns-read-all-btn:focus-visible,
+.gns-notification-load-error button:focus-visible {
+    outline: 2px solid #16a34a;
+    outline-offset: 3px;
+}
+
+
+/* ======================================================
+   TABLET RESPONSIVE
+====================================================== */
 
 @media (max-width: 768px) {
-  .notification-container {
-    padding: 20px 14px;
-  }
 
-  .nearshop-notifications-page {
-    max-width: 100%;
-  }
+    .gns-notifications-page {
+        padding: 18px 14px 40px;
+    }
 
-  .notification-card {
-    align-items: flex-start;
-    gap: 14px;
-    padding: 15px;
-  }
-
-  .notification-left {
-    gap: 10px;
-  }
-
-  .notification-actions {
-    flex-direction: column;
-    align-items: stretch;
-  }
+    .gns-notifications-header h2 {
+        font-size: 21px;
+    }
 }
 
-/* ============================
-   MOBILE
-============================ */
 
-@media (max-width: 600px) {
-  .notification-container {
-    padding: 16px 12px;
-  }
+/* ======================================================
+   MOBILE RESPONSIVE
+====================================================== */
 
-  .notifications-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
-  }
+@media (max-width: 480px) {
 
-  .notifications-header h2 {
-    font-size: 24px;
-  }
+    .gns-notifications-page {
+        padding: 14px 10px 30px;
+    }
 
-  .notifications-header button {
-    width: 100%;
-  }
+    .gns-notifications-header {
+        gap: 8px;
+        margin-bottom: 14px;
+    }
 
-  .notification-tabs {
-    gap: 8px;
-  }
+    .gns-notifications-header h2 {
+        font-size: 18px;
+        gap: 6px;
+    }
 
-  .notification-tabs button {
-    padding: 8px 13px;
-  }
+    .gns-notifications-header p {
+        font-size: 11px;
+        margin-top: 4px;
+    }
 
-  .notification-card {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 14px;
-    padding: 14px;
-  }
+    .gns-read-all-btn {
+        gap: 5px;
 
-  .notification-left {
-    width: 100%;
-  }
+        min-height: 34px;
+        padding: 7px 9px;
 
-  .notification-left h4 {
-    font-size: 15px;
-  }
+        font-size: 10px;
+        border-radius: 7px;
+    }
 
-  .notification-left p {
-    font-size: 13px;
-  }
+    .gns-notifications-list {
+        gap: 7px;
+    }
 
-  .notification-actions {
-    flex-direction: row;
-    justify-content: flex-end;
-    flex-wrap: wrap;
-  }
+    .gns-notification-card {
+        padding: 10px;
+        gap: 9px;
 
-  .empty-state {
-    padding: 36px 12px;
-  }
+        border-radius: 9px;
+    }
+
+    .gns-notification-type-icon {
+        width: 34px;
+        height: 34px;
+
+        flex-basis: 34px;
+
+        font-size: 15px;
+        border-radius: 9px;
+    }
+
+    .gns-notification-title {
+        font-size: 13px;
+        line-height: 1.4;
+    }
+
+    .gns-notification-message {
+        font-size: 12px;
+        line-height: 1.5;
+
+        margin: 3px 0 5px;
+    }
+
+    .gns-notification-time {
+        font-size: 10px;
+    }
+
+    .gns-unread-dot {
+        width: 7px;
+        height: 7px;
+        flex-basis: 7px;
+
+        margin-top: 5px;
+    }
+
+    .gns-notification-bell {
+        width: 38px;
+        height: 38px;
+        min-width: 38px;
+
+        font-size: 19px;
+    }
+
+    .gns-notification-badge {
+        min-width: 17px;
+        height: 17px;
+
+        font-size: 9px;
+    }
+
+    .gns-notification-empty {
+        padding: 45px 12px;
+    }
 }
 
-/* ============================
-   VERY SMALL PHONES
-============================ */
+
+/* ======================================================
+   EXTRA SMALL MOBILE
+====================================================== */
 
 @media (max-width: 360px) {
-  .notification-left {
-    flex-direction: column;
-  }
 
-  .notification-actions {
-    justify-content: flex-start;
-  }
+    .gns-notifications-page {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .gns-notifications-header {
+        flex-wrap: wrap;
+    }
+
+    .gns-notifications-header h2 {
+        font-size: 16px;
+    }
+
+    .gns-read-all-btn {
+        padding: 7px;
+    }
+
+    .gns-notification-card {
+        padding: 9px 8px;
+        gap: 8px;
+    }
+
+    .gns-notification-type-icon {
+        width: 30px;
+        height: 30px;
+
+        flex-basis: 30px;
+
+        font-size: 14px;
+    }
+}
+
+
+/* ======================================================
+   REDUCED MOTION
+====================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .gns-notification-bell,
+    .gns-notification-card,
+    .gns-read-all-btn {
+        transition: none;
+    }
+
+    .gns-notification-spinner {
+        animation: none;
+    }
 }

@@ -86,6 +86,51 @@ export default function ShopkeeperDashboard() {
 
         {/* STATS GRID */}
 
+        
+
+        {/* QUICK ACTIONS */}
+
+        <section className="sk-quick-actions">
+          <div className="sk-section-heading">
+            <div>
+              <h3>Quick Actions</h3>
+
+              <p>
+                Manage your shop with a single click.
+              </p>
+            </div>
+          </div>
+
+          <div className="sk-actions-grid">
+            <QuickAction
+              icon={<FaClipboardList />}
+              title="Manage Orders"
+              description="View and manage customer orders"
+              link="/shopkeeper/orders"
+            />
+
+            <QuickAction
+              icon={<FaPlus />}
+              title="Add Products"
+              description="Add new products to your shop"
+              link="/shopkeeper/add-products"
+            />
+
+            <QuickAction
+              icon={<FaBoxes />}
+              title="Inventory"
+              description="Manage stock and product pricing"
+              link="/shopkeeper/inventory"
+            />
+
+            <QuickAction
+              icon={<FaStore />}
+              title="Shop Profile"
+              description="Update your shop information"
+              link="/shopkeeper/profile"
+            />
+          </div>
+        </section>
         <section className="sk-stats-section">
           <div className="sk-section-heading">
             <div>
@@ -132,50 +177,6 @@ export default function ShopkeeperDashboard() {
               value={totalRevenue}
               variant="green"
               description="Total Revenue generated"
-            />
-          </div>
-        </section>
-
-        {/* QUICK ACTIONS */}
-
-        <section className="sk-quick-actions">
-          <div className="sk-section-heading">
-            <div>
-              <h3>Quick Actions</h3>
-
-              <p>
-                Manage your shop with a single click.
-              </p>
-            </div>
-          </div>
-
-          <div className="sk-actions-grid">
-            <QuickAction
-              icon={<FaClipboardList />}
-              title="Manage Orders"
-              description="View and manage customer orders"
-              link="/shopkeeper/orders"
-            />
-
-            <QuickAction
-              icon={<FaPlus />}
-              title="Add Products"
-              description="Add new products to your shop"
-              link="/shopkeeper/add-products"
-            />
-
-            <QuickAction
-              icon={<FaBoxes />}
-              title="Inventory"
-              description="Manage stock and product pricing"
-              link="/shopkeeper/inventory"
-            />
-
-            <QuickAction
-              icon={<FaStore />}
-              title="Shop Profile"
-              description="Update your shop information"
-              link="/shopkeeper/profile"
             />
           </div>
         </section>

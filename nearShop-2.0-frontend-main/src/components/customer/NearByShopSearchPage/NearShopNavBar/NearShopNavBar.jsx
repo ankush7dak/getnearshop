@@ -2,6 +2,7 @@ import { Outlet } from "react-router-dom";
 import HamburgerMenu from "../../../Hamburgers/HamburgerMenu";
 import "./NearShopNavBar.css";
 import JoinShopQR from "../../CustomerJoinShop/JoinShopQR";
+import NotificationBell from "../../../Notifications/NotificationBell";
 
 export default function NearShopNavBar() {
   return (
@@ -14,7 +15,9 @@ export default function NearShopNavBar() {
 
         {/* <div className="nav-brand">getNearShop</div> */}
         {/* SEARCH */}
-       
+       <NotificationBell
+  route="/customer/notifications"
+/>
       </div>
     </header>
     <div className="outlet-container">
