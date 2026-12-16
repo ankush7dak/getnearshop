@@ -5,30 +5,32 @@ import {
   useEffect,
   useCallback
 } from "react";
+import { Capacitor } from "@capacitor/core";
 
 import { useNavigate } from "react-router-dom";
-
-import { Capacitor } from "@capacitor/core";
 
 import {
   getUnreadCount,
   markNotificationAsRead,
   markAllNotificationsAsRead
-} from "../services/NotificationService";
+} from "./NotificationService";
 
 import {
   initializeAndroidNotifications,
   enableAndroidNotifications
-} from "../services/AndroidPushService";
+} from "./AndroidPushService";
+
+import { createAndroidNotificationChannels } from
+  "./AndroidNotificationChannels";
 
 import {
   initializeWebNotifications,
   enableWebNotifications
-} from "../services/WebPushService";
+} from "./WebPushService";
 
 import {
   enableNotificationSound
-} from "../services/NotificationSound";
+} from "./NotificationSound";
 
 import "./NotificationContext.css";
 
@@ -57,8 +59,9 @@ export const NotificationProvider = ({
   const [pushEnabled, setPushEnabled] =
     useState(false);
 
-  const [soundEnabled, setSoundEnabled] =
-    useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(
+    () => localStorage.getItem("gns_sound_enabled") === "true"
+);
 
   const [pushLoading, setPushLoading] =
     useState(false);
@@ -77,6 +80,7 @@ export const NotificationProvider = ({
 
   const isWeb =
     !Capacitor.isNativePlatform();
+    
 
 
   // ======================================================
@@ -333,6 +337,10 @@ export const NotificationProvider = ({
 
       setSoundEnabled(enabled);
 
+      if (enabled) {
+        localStorage.setItem("gns_sound_enabled", "true");
+      }
+
       console.log(
         "[NOTIFICATION] Sound enabled:",
         enabled
@@ -358,27 +366,37 @@ export const NotificationProvider = ({
 
   useEffect(() => {
 
-    if (!authenticated || !userId) {
+    console.log("[NOTIFICATION CONTEXT] IN", {
+        authenticated,
+        userId,
+        isAndroid,
+        isWeb,
+        platform: Capacitor.getPlatform()
+    });
 
-      setUnreadCount(0);
+    if (!authenticated) {
 
-      setToast(null);
+        console.warn(
+            "[NOTIFICATION CONTEXT] Initialization skipped",
+            {
+                authenticated,
+                userId
+            }
+        );
 
-      setLatestNotification(null);
+        setUnreadCount(0);
+        setToast(null);
+        setLatestNotification(null);
+        setPushEnabled(false);
+        setPushLoading(false);
+        setInitialized(false);
+        setSoundEnabled(
+            localStorage.getItem("gns_sound_enabled") === "true"
+        );
+        setPermissionDenied(false);
+        setNotificationError("");
 
-      setPushEnabled(false);
-
-      setPushLoading(false);
-
-      setInitialized(false);
-
-      setSoundEnabled(false);
-
-      setPermissionDenied(false);
-
-      setNotificationError("");
-
-      return;
+        return;
     }
 
     let disposed = false;
@@ -414,6 +432,10 @@ export const NotificationProvider = ({
         // ================================================
 
         if (isAndroid) {
+
+          await createAndroidNotificationChannels();
+
+          if (disposed) return;
 
           cleanup =
             await initializeAndroidNotifications(
@@ -461,6 +483,7 @@ export const NotificationProvider = ({
         if (disposed) {
 
           await cleanup?.();
+          cleanup = undefined;
 
           return;
         }
@@ -470,36 +493,45 @@ export const NotificationProvider = ({
         // AUTOMATIC DEVICE REGISTRATION
         // ================================================
 
-        const enabled = isAndroid
+        let enabled = false;
 
-          // Android can request permission after login.
+        if (isAndroid) {
+          enabled = await enableAndroidNotifications(true);
+        } else if (isWeb) {
+          const permission =
+            typeof window.Notification === "undefined"
+              ? "unsupported"
+              : Notification.permission;
 
-          ? await enableAndroidNotifications(true)
+          console.log("[WEB PUSH] Permission on initialization:", permission);
 
-          // Website only registers automatically when
-          // permission is already granted.
+          if (permission === "granted") {
+            enabled = await enableWebNotifications(false);
+          }
 
-          : isWeb
+          if (!disposed) {
+            setPermissionDenied(permission === "denied");
 
-            ? await enableWebNotifications(false)
-
-            : false;
+            if (permission === "unsupported") {
+              setNotificationError("Your browser does not support notifications.");
+            } else if (permission === "granted" && !enabled) {
+              setNotificationError("Permission is granted, but automatic device registration failed. Please retry.");
+            }
+          }
+        }
 
         if (!disposed) {
-
           setPushEnabled(enabled);
-
-          console.log(
-            "[NOTIFICATION] Automatic registration:",
-            enabled
+          setSoundEnabled(
+            localStorage.getItem("gns_sound_enabled") === "true"
           );
 
-          if (!enabled) {
-
-            console.warn(
-              "[NOTIFICATION] Manual notification activation may be required"
-            );
+          if (enabled) {
+            setPermissionDenied(false);
+            setNotificationError("");
           }
+
+          console.log("[NOTIFICATION] Automatic registration:", enabled);
         }
 
       } catch (error) {
@@ -572,7 +604,12 @@ export const NotificationProvider = ({
 
       disposed = true;
 
-      cleanup?.();
+      const removeListeners = cleanup;
+      cleanup = undefined;
+
+      Promise.resolve().then(() => removeListeners?.()).catch(error => {
+        console.error("[NOTIFICATION] Cleanup failed", error);
+      });
 
       clearInterval(interval);
 

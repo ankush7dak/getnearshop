@@ -19,8 +19,9 @@ const GOOGLE_CLIENT_ID = "143802123542-i0pts07f6rc1hp30jad2ial6f85mr4hi.apps.goo
 createRoot(document.getElementById('root')).render(
   <StrictMode>
 <BrowserRouter>
+<AuthProvider>
 <AuthenticatedNotificationWrapper>
-      <AuthProvider>
+      
               <QueryClientProvider client={queryClient}>
 
             <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
@@ -28,7 +29,7 @@ createRoot(document.getElementById('root')).render(
   </GoogleOAuthProvider>
             <KeepAlive></KeepAlive>
             </QueryClientProvider>
-      </AuthProvider></AuthenticatedNotificationWrapper>
+      </AuthenticatedNotificationWrapper> </AuthProvider>
       </BrowserRouter>
       
    </StrictMode>

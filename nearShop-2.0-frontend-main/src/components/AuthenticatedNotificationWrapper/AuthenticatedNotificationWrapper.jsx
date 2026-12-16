@@ -1,29 +1,35 @@
 import { useContext } from "react";
 
-import { AuthContext } from "../../contexts/authcontext/AuthProvider";
+import { AuthContext } from
+    "../../contexts/authcontext/AuthProvider";
 
-import { NotificationProvider } from "../Notifications/NotificationContext";
+import { NotificationProvider } from
+    "../Notifications/NotificationContext";
 
 export default function AuthenticatedNotificationWrapper({
-  children
+    children
 }) {
 
-  const auth = useContext(AuthContext);
+    const { user, loading } = useContext(AuthContext);
 
-  const user = auth?.user ?? null;
+    const authenticated = !loading && !!user;
 
-  const isAuthenticated = auth?.isAuthenticated ?? false;
+    console.log("[NOTIFICATION WRAPPER]", {
+        user,
+        authenticated,
+        loading
+    });
 
-  if (!auth) {
-    console.warn("AuthContext is not available");
-  }
+    return (
 
-  return (
-    <NotificationProvider
-      authenticated={Boolean(isAuthenticated)}
-      userId={user?.id}
-    >
-      {children}
-    </NotificationProvider>
-  );
+        <NotificationProvider
+            authenticated={authenticated}
+            userId={null}
+        >
+
+            {children}
+
+        </NotificationProvider>
+
+    );
 }
