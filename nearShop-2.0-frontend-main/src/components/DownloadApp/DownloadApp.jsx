@@ -1,20 +1,30 @@
-
 import { useEffect, useState } from "react";
 import { FaDownload, FaEllipsisV } from "react-icons/fa";
+import { Capacitor } from "@capacitor/core";
 import "./DownloadApp.css";
 
 const DownloadApp = () => {
+
   const [showDownload, setShowDownload] = useState(false);
 
+  const isNative = Capacitor.isNativePlatform();
+
   useEffect(() => {
-    if (!showDownload) return;
+
+    if (isNative || !showDownload) return;
 
     const timer = setTimeout(() => {
       setShowDownload(false);
     }, 5000);
 
     return () => clearTimeout(timer);
-  }, [showDownload]);
+
+  }, [showDownload, isNative]);
+
+  // Hide download widget inside native applications
+  if (isNative) {
+    return null;
+  }
 
   return (
     <div className="download-widget">
@@ -30,6 +40,7 @@ const DownloadApp = () => {
         </a>
       ) : (
         <button
+          type="button"
           className="download-dots"
           onClick={() => setShowDownload(true)}
           aria-label="Show download button"
@@ -37,7 +48,9 @@ const DownloadApp = () => {
           <FaEllipsisV />
         </button>
       )}
-      <p className="download-icon">download app</p>
+
+      <p className="download-icon">Download App</p>
+
     </div>
   );
 };

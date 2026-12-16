@@ -80,6 +80,7 @@ export const NotificationProvider = ({
 
   const isWeb =
     !Capacitor.isNativePlatform();
+    const [dismissPushBanner, setDismissPushBanner] = useState(false);
     
 
 
@@ -264,8 +265,8 @@ export const NotificationProvider = ({
       }
 
       // Register device according to platform.
-
-      const enabled = isAndroid
+      let enabled = false;
+       enabled = isAndroid
 
         ? await enableAndroidNotifications(true)
 
@@ -726,77 +727,60 @@ export const NotificationProvider = ({
       {authenticated &&
         initialized &&
         (isAndroid || isWeb) &&
-        !pushEnabled && (
+        !pushEnabled && userId &&  !dismissPushBanner && (
 
         <div className="gns-push-banner">
 
-          <div className="gns-push-banner-icon">
+  {/* Close Button */}
+  <button
+    type="button"
+    className="gns-push-close-btn"
+    onClick={() => setDismissPushBanner(true)}
+    aria-label="Close notification banner"
+    title="Close"
+  >
+    &times;
+  </button>
 
-            🔔
+  <div className="gns-push-banner-icon">
+    🔔
+  </div>
 
-          </div>
+  <div className="gns-push-banner-content">
 
-          <div className="gns-push-banner-content">
+    <strong>Enable Notifications</strong>
 
-            <strong>
+    <p>
+      Get instant alerts for orders,
+      order updates and customer activities.
+    </p>
 
-              Enable Notifications
+    {permissionDenied && (
+      <span className="gns-push-error">
+        Notifications are blocked.
+        Please enable them in your browser
+        or device settings.
+      </span>
+    )}
 
-            </strong>
+    {!permissionDenied && notificationError && (
+      <span className="gns-push-error">
+        {notificationError}
+      </span>
+    )}
 
-            <p>
+  </div>
 
-              Get instant alerts for orders,
-              order updates and customer activities.
+  <button
+    type="button"
+    className="gns-push-enable-btn"
+    onClick={enableNotifications}
+    disabled={pushLoading}
+  >
+    {pushLoading ? "Enabling..." : "Enable"}
+  </button>
 
-            </p>
-
-            {permissionDenied && (
-
-              <span className="gns-push-error">
-
-                Notifications are blocked.
-                Please enable them in your browser
-                or device settings.
-
-              </span>
-            )}
-
-            {!permissionDenied &&
-              notificationError && (
-
-              <span className="gns-push-error">
-
-                {notificationError}
-
-              </span>
-            )}
-
-          </div>
-
-          <button
-
-            type="button"
-
-            className="gns-push-enable-btn"
-
-            onClick={enableNotifications}
-
-            disabled={pushLoading}
-
-          >
-
-            {pushLoading
-
-              ? "Enabling..."
-
-              : "Enable"
-
-            }
-
-          </button>
-
-        </div>
+</div>
 
       )}
 

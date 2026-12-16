@@ -112,39 +112,90 @@ export default function MyCustomers() {
     setPageError("");
 
     try {
-      const { data } = await axios.get(`${API}/api/shop/customers`, {
-        params: { page, size: PAGE_SIZE, search },
-        withCredentials: true,
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted) return;
-      if (!Array.isArray(data?.content) || typeof data.last !== "boolean") {
-        throw new Error("Customers API must return a paginated response.");
-      }
-      setCustomers(previous => {
-        const combined = reset ? data.content : [...previous, ...data.content];
-        return [...new Map(combined.map(c => [String(c.customerId), c])).values()];
-      });
-      setTotalMatching(data.totalElements);
-      if (typeof data.totalCustomers === "number") {
-        setTotalCustomers(data.totalCustomers);
-      } else if (!search) {
-        setTotalCustomers(data.totalElements);
-      }
-      nextPageRef.current = page + 1;
-      setHasMore(!data.last && data.content.length > 0);
-    } catch (err) {
-      if (controller.signal.aborted) return;
-      setPageError(err.response?.data?.message || err.message ||
-        "Could not load customers. Please try again.");
-    } finally {
-      if (requestRef.current === controller) {
-        requestRef.current = null;
-        setLoading(false);
-        setLoadingMore(false);
-      }
-    }
-  }, [searchText]);
+     const { data } = await axios.get(
+  `${API}/api/shop/customers`,
+  {
+    params: {
+      page,
+      size: PAGE_SIZE,
+      search
+    },
+    withCredentials: true,
+    signal: controller.signal,
+  }
+);
+
+if (controller.signal.aborted) return;
+
+// Extract paginated customer data
+const customerPage = data?.customerDTO;
+
+// Validate response
+if (
+  !Array.isArray(customerPage?.content) ||
+  typeof customerPage.last !== "boolean"
+) {
+  throw new Error(
+    "Customers API must return a paginated response."
+  );
+}
+
+// Update customers and prevent duplicate entries
+setCustomers(previous => {
+
+  const combined = reset
+    ? customerPage.content
+    : [...previous, ...customerPage.content];
+
+  return [
+    ...new Map(
+      combined.map(c => [String(c.customerId), c])
+    ).values()
+  ];
+
+});
+
+// Total customers matching the search
+setTotalMatching(customerPage.totalElements);
+
+// Total linked customers irrespective of search
+setTotalCustomers(
+  Number(data.customerTotalCount ?? 0)
+);
+
+// Update pagination
+nextPageRef.current = page + 1;
+
+setHasMore(
+  !customerPage.last &&
+  customerPage.content.length > 0
+);
+
+} catch (err) {
+
+  if (controller.signal.aborted) return;
+
+  setPageError(
+    err.response?.data?.message ||
+    err.message ||
+    "Could not load customers. Please try again."
+  );
+
+} finally {
+
+  if (requestRef.current === controller) {
+
+    requestRef.current = null;
+
+    setLoading(false);
+
+    setLoadingMore(false);
+
+  }
+
+}
+
+}, [searchText]);
 
   const fetchCustomers = useCallback(() => loadPage(true), [loadPage]);
 

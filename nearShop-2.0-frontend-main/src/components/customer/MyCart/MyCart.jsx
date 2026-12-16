@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useRef } from "react";
 import "./MyCart.css";
 import axios from "axios";
 import { LINKS } from "../../../constants/LinksUtility";
@@ -19,6 +19,13 @@ const MyCart = () => {
   const [shopId, setShopId] = useState(0);
   const [shopName, setShopName] = useState('');
   const [shopProfileUrl, setShopProfileUrl] = useState('');
+
+  // Mobile number checkout
+  const [showMobileModal, setShowMobileModal] = useState(false);
+  const [mobileNumber, setMobileNumber] = useState("");
+  const [mobileError, setMobileError] = useState("");
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const checkoutLock = useRef(false);
 
   const DELIVERY_FEE = 0;
 
@@ -45,83 +52,164 @@ const MyCart = () => {
     }
   }
 
-  const placeOrder = async () => {
-    try {
-      // Validation
-      if (cartProducts.length === 0) {
-        alert("Your cart is empty. Please add items before placing an order.");
-        return;
-      }
+  const getErrorMessage = (error, fallback) => {
+    const data = error.response?.data;
+    return (typeof data === "string" && data.trim())
+      ? data
+      : data?.message || data?.error || error.message || fallback;
+  };
 
-      if (totalItems === 0) {
-        alert("Please select quantities for items in your cart.");
-        return;
-      }
-
-      if (!shopId || shopId === 0) {
-        alert("Error: Shop information is missing. Please refresh and try again.");
-        return;
-      }
-
-      // Build order items array
-      const orderItems = cartProducts
-        .filter(item => cart[item.productId] && cart[item.productId] > 0)
-        .map(item => ({
-          productId: Number(item.productId),
-          productName: item.name,
-          price: Number(item.price),
-          quantity: Number(cart[item.productId]),
-          itemTotal: Number(item.price) * Number(cart[item.productId])
-        }));
-
-      if (orderItems.length === 0) {
-        alert("No items selected for order. Please add items to cart.");
-        return;
-      }
-
-      // Build order object
-      const orderData = {
-        shopId: Number(shopId),
-        items: orderItems,
-        subtotal: Math.round(subtotal),
-        discount: discount,
-        discountAmount: Math.round(discountAmount),
-        deliveryFee: DELIVERY_FEE,
-        totalAmount: Math.round(total),
-        couponCode: coupon || null,
-        totalItems: totalItems,
-        orderDate: new Date().toISOString()
-      };
-
-      // Send order to backend
-      setLoading(true);
-      const response = await axios.post(
-        `${LINKS.API_BASE_URL}/api/customer/placeOrder`,
-        orderData,
-        {
-          withCredentials: true
-        }
-      );
-
-      if (response.data) {
-        // Order created successfully - show payment modal
-        alert("Order created successfully");
-        window.location.reload();
-        //setShowPayment(true);
-      } else {
-        alert("Failed to create order. Please try again.");
-      }
-    } catch (error) {
-      console.error("Error placing order:", error);
-      const errorMessage = error.response?.data?.message ||
-        error.message ||
-        "Failed to place order. Please try again.";
-      alert(errorMessage);
-    } finally {
-      setLoading(false);
+  const getCustomerProfile = async () => {
+    const { data } = await axios.get(
+      `${LINKS.API_BASE_URL}/api/customer/profile`,
+      { withCredentials: true }
+    );
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      throw new Error("Unable to read customer profile.");
     }
-  }
+    return data;
+  };
 
+  const hasMobileNumber = (profile) =>
+    [profile.phone, profile.mobile].some(value =>
+      value != null && String(value).trim() !== ""
+    );
+
+  const updateCustomerMobile = async (profile, phone) => {
+    // Preserve the fields sent by ProfilePage's existing PUT API.
+    // Backend must support the additional phone form parameter.
+    const formData = new FormData();
+    formData.append("name", String(profile.name ?? "").trim());
+    formData.append("gender", profile.gender ?? "");
+    const dob = String(profile.dob ?? "").match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? "";
+    formData.append("dob", dob);
+    formData.append("address", String(profile.address ?? "").trim());
+    formData.append("city", String(profile.city ?? "").trim());
+    formData.append("state", String(profile.state ?? "").trim());
+    formData.append("pincode", String(profile.pincode ?? "").trim());
+    formData.append("phone", phone);
+
+     await axios.put(
+      `${LINKS.API_BASE_URL}/api/customer/profile`,
+      formData,
+      { withCredentials: true }
+    );
+
+    // Do not place an order if the profile API ignored the phone field.
+    const updatedProfile = await getCustomerProfile();
+    const saved = [updatedProfile.phone, updatedProfile.mobile].some(value =>
+      String(value ?? "").replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "") === phone
+    );
+    if (!saved) {
+      throw new Error("Mobile number was not saved. Please try again or contact support.");
+    }
+  };
+
+  const buildOrderData = () => {
+    if (!cartProducts.length || totalItems <= 0) {
+      throw new Error("Your cart is empty. Please add items before placing an order.");
+    }
+    if (!shopId) {
+      throw new Error("Shop information is missing. Please refresh and try again.");
+    }
+    const orderItems = cartProducts
+      .filter(item => Number(cart[item.productId]) > 0)
+      .map(item => ({
+        productId: Number(item.productId),
+        productName: item.name,
+        price: Number(item.price),
+        quantity: Number(cart[item.productId]),
+        itemTotal: Number(item.price) * Number(cart[item.productId])
+      }));
+    if (!orderItems.length) throw new Error("No items selected for order.");
+    return {
+      shopId: Number(shopId),
+      items: orderItems,
+      subtotal: Math.round(subtotal),
+      discount,
+      discountAmount: Math.round(discountAmount),
+      deliveryFee: DELIVERY_FEE,
+      totalAmount: Math.round(total),
+      couponCode: coupon || null,
+      totalItems,
+      orderDate: new Date().toISOString()
+    };
+  };
+
+  // Actual order API. Called only after the mobile check succeeds.
+  const submitOrder = async (orderData) => {
+    const response = await axios.post(
+      `${LINKS.API_BASE_URL}/api/customer/placeOrder`,
+      orderData,
+      { withCredentials: true }
+    );
+    if (!response.data || response.data.success === false) {
+      throw new Error("Failed to create order. Please try again.");
+    }
+    setShowMobileModal(false);
+    alert("Order created successfully");
+    // Preserve the original successful checkout behaviour.
+    window.location.reload();
+  };
+
+  // Main Place your order button.
+  const placeOrder = async () => {
+    if (checkoutLock.current || loading || showMobileModal) return;
+    checkoutLock.current = true;
+    setCheckoutBusy(true);
+    try {
+      const orderData = buildOrderData();
+      const profile = await getCustomerProfile();
+      if (!hasMobileNumber(profile)) {
+        setMobileNumber("");
+        setMobileError("");
+        setShowMobileModal(true);
+        return;
+      }
+      await submitOrder(orderData);
+    } catch (error) {
+      alert(getErrorMessage(error, "Failed to place order. Please try again."));
+    } finally {
+      checkoutLock.current = false;
+      setCheckoutBusy(false);
+    }
+  };
+
+  // Popup Place Order button: save phone first, then place order.
+  const handleMobileSubmit = async (event) => {
+    event.preventDefault();
+    if (checkoutLock.current) return;
+    const phone = mobileNumber.trim();
+    if (!/^[6-9]\d{9}$/.test(phone)) {
+      setMobileError("Please enter a valid 10-digit Indian mobile number.");
+      return;
+    }
+    checkoutLock.current = true;
+    setCheckoutBusy(true);
+    setMobileError("");
+    try {
+      const orderData = buildOrderData();
+      // Re-fetch to preserve the latest profile values and avoid replacing
+      // a number that may already have been saved on a previous attempt.
+      const profile = await getCustomerProfile();
+      if (!hasMobileNumber(profile)) {
+        await updateCustomerMobile(profile, phone);
+      }
+      await submitOrder(orderData);
+    } catch (error) {
+      setMobileError(getErrorMessage(error, "Unable to complete checkout. Please try again."));
+    } finally {
+      checkoutLock.current = false;
+      setCheckoutBusy(false);
+    }
+  };
+
+  const closeMobileModal = () => {
+    if (checkoutLock.current) return;
+    setShowMobileModal(false);
+    setMobileNumber("");
+    setMobileError("");
+  };
 
   useEffect(() => {
     fetchCartData();
@@ -265,9 +353,9 @@ const MyCart = () => {
                 <div className="cart-qty">
                   {cart[item.productId] ? (
                     <>
-                      <button onClick={() => addOrDeleteToCart(item, 'delete')}>-</button>
+                      <button disabled={checkoutBusy || showMobileModal} onClick={() => addOrDeleteToCart(item, 'delete')}>-</button>
                       <span>{cart[item.productId]}</span>
-                      <button onClick={() => addOrDeleteToCart(item, 'add')}>+</button>
+                      <button disabled={checkoutBusy || showMobileModal} onClick={() => addOrDeleteToCart(item, 'add')}>+</button>
                     </>) : ''}
                 </div>
 
@@ -277,6 +365,7 @@ const MyCart = () => {
 
                 <button
                   className="remove-btn"
+                  disabled={checkoutBusy || showMobileModal}
                   onClick={() => removeItem(item)}
                 >
                   ✕
@@ -311,10 +400,11 @@ const MyCart = () => {
             <div className="coupon-box">
               <input
                 placeholder="Enter coupon"
+                disabled={checkoutBusy || showMobileModal}
                 value={coupon}
                 onChange={(e) => setCoupon(e.target.value)}
               />
-              <button onClick={applyCoupon}>Apply</button>
+              <button disabled={checkoutBusy || showMobileModal} onClick={applyCoupon}>Apply</button>
             </div>
 
             <hr />
@@ -326,15 +416,52 @@ const MyCart = () => {
 
             <button
               className="pay-btn"
-              disabled={cartProducts.length === 0}
+              disabled={loading || checkoutBusy || showMobileModal || totalItems <= 0 || cartProducts.length === 0}
               onClick={() => placeOrder()}
             >
-              Place your order
+              {checkoutBusy ? "Please wait..." : "Place your order"}
             </button>
             <i>After placing check the order status if it shows Ready then you can go for pickup.</i>
 
           </div>
         </div>
+
+        {/* Mobile number required for checkout */}
+        {showMobileModal && (
+          <div className="gns-cart-mobile-overlay">
+            <section className="gns-cart-mobile-modal" role="dialog"
+              aria-modal="true" aria-labelledby="gns-cart-mobile-title">
+              <div className="gns-cart-mobile-icon" aria-hidden="true">☎</div>
+              <h3 id="gns-cart-mobile-title">Add mobile number</h3>
+              <p>Please provide your mobile number so the shopkeeper can contact you regarding your order.</p>
+              <form onSubmit={handleMobileSubmit}>
+                <label htmlFor="gns-cart-mobile-input">Mobile number</label>
+                <div className="gns-cart-mobile-field">
+                  <span>+91</span>
+                  <input id="gns-cart-mobile-input" type="tel" inputMode="numeric"
+                    autoComplete="tel-national" autoFocus maxLength={10}
+                    placeholder="Enter 10-digit mobile number" value={mobileNumber}
+                    disabled={checkoutBusy} aria-invalid={Boolean(mobileError)}
+                    aria-describedby={mobileError ? "gns-cart-mobile-error" : undefined}
+                    onChange={e => {
+                      setMobileNumber(e.target.value.replace(/\D/g, "").slice(0, 10));
+                      setMobileError("");
+                    }} required />
+                </div>
+                {mobileError && <div id="gns-cart-mobile-error" className="gns-cart-mobile-error" role="alert">{mobileError}</div>}
+                <div className="gns-cart-mobile-total">
+                  <span>{totalItems} items</span><strong>₹{total.toFixed(0)}</strong>
+                </div>
+                <button type="submit" className="gns-cart-mobile-submit"
+                  disabled={checkoutBusy || !/^[6-9]\d{9}$/.test(mobileNumber)}>
+                  {checkoutBusy ? "Processing..." : "Place Order"}
+                </button>
+                <button type="button" className="gns-cart-mobile-cancel"
+                  disabled={checkoutBusy} onClick={closeMobileModal}>Cancel</button>
+              </form>
+            </section>
+          </div>
+        )}
 
         {/* =============================
           PAYMENT MODAL

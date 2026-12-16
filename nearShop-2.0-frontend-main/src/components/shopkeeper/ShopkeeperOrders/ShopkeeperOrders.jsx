@@ -1043,10 +1043,10 @@ export default function ShopkeeperOrders() {
                     </strong>
 
                     <span>
-                      Customer ID: #{order.userId ?? "—"}
+                      Cust. ID: #{order.userId ?? "—"}
                     </span>
-
-                    {order.mobileNo ? (
+                    
+                    <span>Mob: {order.mobileNo ? (
                       <a
                         className="order-customer-phone"
                         href={`tel:${order.mobileNo}`}
@@ -1055,7 +1055,7 @@ export default function ShopkeeperOrders() {
                       </a>
                     ) : (
                       <span>Mobile not available</span>
-                    )}
+                    )}</span>
                   </div>
 
                 </div>
