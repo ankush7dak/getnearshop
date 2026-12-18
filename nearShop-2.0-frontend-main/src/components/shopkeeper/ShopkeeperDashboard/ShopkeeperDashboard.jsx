@@ -171,13 +171,13 @@ export default function ShopkeeperDashboard() {
               description="Products running low"
             /> */}
 
-            <StatCard
+            {/* <StatCard
               icon={<FaRupeeSign />}
               title="Total Revenue"
               value={totalRevenue}
               variant="green"
               description="Total Revenue generated"
-            />
+            /> */}
           </div>
         </section>
       </main>

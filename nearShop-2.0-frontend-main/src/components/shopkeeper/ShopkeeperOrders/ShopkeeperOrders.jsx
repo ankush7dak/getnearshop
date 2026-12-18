@@ -1045,7 +1045,7 @@ export default function ShopkeeperOrders() {
                     <span>
                       Cust. ID: #{order.userId ?? "—"}
                     </span>
-                    
+
                     <span>Mob: {order.mobileNo ? (
                       <a
                         className="order-customer-phone"
@@ -1130,7 +1130,15 @@ export default function ShopkeeperOrders() {
                           <span className="order-product-quantity">
                             × {item.quantity ?? 1}
                           </span>
+                          <div className="order-product-details"><span className="desc-product">Description:- </span>
+                            {typeof item.description === "string" && item.description.trim() && (
+                              <p className="order-product-description">
+                                {item.description.trim()}
+                              </p>
+                            )}
+                          </div>
                         </div>
+
                       ))}
                     </div>
                   ) : (

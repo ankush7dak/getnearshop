@@ -21,6 +21,7 @@ import {
 import axios from "axios";
 import { LINKS } from "../../../constants/LinksUtility";
 import { useNavigate } from "react-router-dom";
+import { enableAndroidNotifications } from "../../Notifications/AndroidPushService";
 
 export default function ShopkeeperInventoryPro() {
   const [filtered, setFiltered] = useState([]);
@@ -47,6 +48,7 @@ export default function ShopkeeperInventoryPro() {
   const [editData, setEditData] = useState({});
   const [imageFile, setImageFile] = useState(null);
   const [subCategories, setSubcategories] = useState([]);
+  const [enDsFilter,setEnDsFilter]= useState("10");
 
   const loadingRef = useRef(false);
   const pageRef = useRef(0);
@@ -78,7 +80,8 @@ export default function ShopkeeperInventoryPro() {
         {
           withCredentials: true, signal: controller.signal, params: {
             page: pageNumber, size, search: debouncedSearch,
-            category: category === "ALL" ? "" : category
+            category: category === "ALL" ? "" : category,
+            enDsFilter : enDsFilter === "10" ? "" :enDsFilter
           }
         }
       );
@@ -98,7 +101,7 @@ export default function ShopkeeperInventoryPro() {
         setLoading(false);
       }
     }
-  }, [debouncedSearch, category]);
+  }, [debouncedSearch, category,enDsFilter]);
 
   useEffect(() => {
     setFiltered([]);
@@ -300,6 +303,7 @@ export default function ShopkeeperInventoryPro() {
       const { data } = await axios.post(`${LINKS.API_BASE_URL}/api/shop/updateProduct`, formData, { withCredentials: true });
       setFiltered(prev => prev.map(item => item.productId === payload.productId ? { ...item, ...payload, imageLink: data?.imageLink || item.imageLink } : item));
       if (closeEditor) cancelEdit(true);
+      alert("Product updated successfully.")
       // Reload after edits because server search/category membership may have changed.
       setRetry(value => value + 1);
     } catch (err) {
@@ -788,6 +792,20 @@ export default function ShopkeeperInventoryPro() {
           <select
             disabled={editId !== null || saving}
             aria-label="Stock filter"
+            value={enDsFilter}
+            onChange={(event) =>
+              setEnDsFilter(event.target.value)
+            }
+          >
+            <option value="10">All Products</option>
+                        <option value="1">Available Products</option>
+
+            <option value="0">Disabled Products</option>
+          </select>
+
+          {/* <select
+            disabled={editId !== null || saving}
+            aria-label="Stock filter"
             value={stockFilter}
             onChange={(event) =>
               setStockFilter(event.target.value)
@@ -796,9 +814,9 @@ export default function ShopkeeperInventoryPro() {
             <option value="ALL">All Stock</option>
             <option value="LOW">Low Stock</option>
             <option value="OUT">Out of Stock</option>
-          </select>
+          </select> */}
 
-          <select
+          {/* <select
             disabled={editId !== null || saving}
             aria-label="Sort products"
             value={sort}
@@ -809,7 +827,7 @@ export default function ShopkeeperInventoryPro() {
             <option value="added">Newest</option>
             <option value="price">Highest Price</option>
             <option value="stock">Highest Stock</option>
-          </select>
+          </select> */}
 
           <button
             className="export-button"
@@ -859,7 +877,7 @@ export default function ShopkeeperInventoryPro() {
             </div>
           </div>
 
-          <div className="summary-item">
+          {/* <div className="summary-item">
             <div className="summary-icon summary-icon-orange">
               <FaExclamationTriangle />
             </div>
@@ -877,9 +895,9 @@ export default function ShopkeeperInventoryPro() {
                 }
               </strong>
             </div>
-          </div>
+          </div> */}
 
-          <div className="summary-item">
+          {/* <div className="summary-item">
             <div className="summary-icon summary-icon-red">
               <FaBoxOpen />
             </div>
@@ -895,7 +913,7 @@ export default function ShopkeeperInventoryPro() {
                 }
               </strong>
             </div>
-          </div>
+          </div> */}
         </section>
 
         {/* Select All */}
@@ -909,7 +927,7 @@ export default function ShopkeeperInventoryPro() {
             </p>
           </div>
 
-          <label className="select-all">
+          {/* <label className="select-all">
             <input
               type="checkbox"
               checked={
@@ -922,7 +940,7 @@ export default function ShopkeeperInventoryPro() {
             />
 
             Select All
-          </label>
+          </label> */}
         </div>
 
         {/* Product Cards */}

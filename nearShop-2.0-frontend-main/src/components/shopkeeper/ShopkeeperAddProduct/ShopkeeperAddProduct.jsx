@@ -306,6 +306,7 @@ export default function ShopkeeperAddProduct() {
       const response = await axios.post(`${LINKS.API_BASE_URL}/api/shop/addProduct`, data, { withCredentials: true });
       if (!mountedRef.current) return;
       resetForm();
+      alert("Product added successfully");
       setNotice({ type: "success", message: responseMessage(response.data, "Product added successfully.") });
     } catch (error) {
       if (!mountedRef.current) return;
@@ -365,7 +366,7 @@ export default function ShopkeeperAddProduct() {
               <section className="sap-details" aria-labelledby="sap-details-heading">
                 <h3 id="sap-details-heading">Product details</h3>
                 <div className="form-grid">
-                  <div className="sap-field full"><label htmlFor="sap-name">Product name *</label><input id="sap-name" name="name" value={form.name} onChange={handleChange} placeholder="e.g. Premium Basmati Rice" required /></div>
+                  <div className="sap-field full"><label htmlFor="sap-name">Product name *</label><input id="sap-name" name="name" value={form.name} onChange={handleChange} placeholder="e.g. Product name..." required /></div>
                   <div className="sap-field full">
                     <div className="sub-category-1"><label htmlFor="sap-category">Subcategory *</label><button type="button" className="btn-add-category" onClick={() => { closeCamera(); setShowModal(true); }}><FaPlus /> Add new</button></div>
                     <select id="sap-category" name="shopSubcategoryName" value={form.shopSubcategoryName} onChange={handleChange} required disabled={categoriesLoading}>
@@ -378,7 +379,7 @@ export default function ShopkeeperAddProduct() {
                   <div className="sap-field"><label htmlFor="sap-cost">Cost price (₹) *</label><input id="sap-cost" type="number" inputMode="decimal" name="cost" min="0" step="0.01" value={form.cost} onChange={handleChange} placeholder="0.00" required /></div>
                   {/* <div className="sap-field"><label htmlFor="sap-stock">Stock quantity *</label><input id="sap-stock" type="number" inputMode="numeric" name="stock" min="0" step="1" value={form.stock} onChange={handleChange} placeholder="0" required /></div> */}
                   {/* <div className="sap-field"><label htmlFor="sap-weight">Weight / size *</label><input id="sap-weight" name="weight" value={form.weight} onChange={handleChange} placeholder="e.g. 500 g / 1 kg" required /></div> */}
-                  <div className="sap-field full"><label htmlFor="sap-description">Product description *</label><textarea id="sap-description" name="description" rows={4} value={form.description} onChange={handleChange} placeholder="Describe your product…" required /></div>
+                  <div className="sap-field full"><label htmlFor="sap-description">Product description *</label><textarea id="sap-description" name="description" rows={4} value={form.description} onChange={handleChange} placeholder="Describe your product weight(gm/kg), usage...." required /></div>
                 </div>
               </section>
             </div>

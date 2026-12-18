@@ -190,6 +190,8 @@ export default function ProfilePage() {
       formData.append("city", profile.city.trim());
       formData.append("state", profile.state.trim());
       formData.append("pincode", profile.pincode.trim());
+        formData.append("phone", profile.phone.trim());
+
 
       // Add image only when a new image is selected
       if (selectedImage) {
@@ -428,7 +430,7 @@ export default function ProfilePage() {
                   name={field}
                   value={profile[field]}
                   onChange={handleChange}
-                  disabled={!isEditing || field === "phone"}
+disabled={!isEditing}
                   maxLength={field === "pincode" ? 6 : undefined}
                 />
               </div>

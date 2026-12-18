@@ -168,7 +168,7 @@
   .download-widget {
     left: auto;
     right: 10px;
-    bottom: calc(15px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
   }
 }
 

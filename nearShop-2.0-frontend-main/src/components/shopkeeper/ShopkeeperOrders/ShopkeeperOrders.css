@@ -577,6 +577,11 @@
   border-bottom: 1px solid #edf1ed;
 }
 
+
+.desc-product{
+  font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+  font-size: 16px;
+}
 .modal-item > div {
   display: flex;
   flex-direction: column;
@@ -1497,4 +1502,30 @@
 .dark .order-product-quantity {
   background: #14532d;
   color: #bbf7d0;
+}
+
+.order-item-preview .order-product-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+
+.order-item-preview .order-product-details h4 {
+  margin: 0;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.order-item-preview .order-product-description {
+  margin: 4px 0 0;
+  color: #53685f;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.order-item-preview .order-product-quantity {
+  white-space: nowrap;
 }

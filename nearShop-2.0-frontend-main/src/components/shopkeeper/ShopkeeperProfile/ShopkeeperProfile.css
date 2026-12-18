@@ -514,3 +514,128 @@
     flex-direction: column;
   }
 }
+
+
+/* Shop location panel — scoped to preserve existing profile styles. */
+.shop-profile-page .gns-shop-location {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid #e4e7ec;
+}
+.shop-profile-page .gns-shop-location-heading,
+.shop-profile-page .gns-location-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.shop-profile-page .gns-shop-location-heading h4 {
+  margin: 0 0 5px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.shop-profile-page .gns-shop-location-heading p,
+.shop-profile-page .gns-location-hint,
+.shop-profile-page .gns-location-actions small {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #64748b;
+}
+.shop-profile-page .gns-location-status {
+  background: #fff4e5;
+  color: #92400e;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.shop-profile-page .gns-location-status.is-set {
+  background: #e7f7ee;
+  color: #166534;
+}
+.shop-profile-page .gns-location-gps-btn {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 14px;
+  border: 1px solid #1769aa;
+  border-radius: 8px;
+  background: #1769aa;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.shop-profile-page .gns-location-gps-btn:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+.shop-profile-page .gns-location-map {
+  height: 280px;
+  width: 100%;
+  z-index: 0;
+  isolation: isolate;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #eef2f6;
+  overflow: hidden;
+}
+.shop-profile-page .gns-location-map.is-editable {
+  cursor: crosshair;
+}
+.shop-profile-page .gns-location-coordinates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.shop-profile-page .gns-location-coordinates > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.shop-profile-page .gns-location-coordinates span {
+  color: #64748b;
+  font-size: 12px;
+}
+.shop-profile-page .gns-location-coordinates strong {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.shop-profile-page .gns-location-error {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+.shop-profile-page .gns-location-hint {
+  margin: 8px 0;
+}
+.shop-profile-page .gns-location-map-link {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+  color: #1769aa;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.shop-profile-page .gns-location-gps-btn:focus-visible,
+.shop-profile-page .gns-location-map-link:focus-visible {
+  outline: 2px solid #1769aa;
+  outline-offset: 3px;
+}
+@media (max-width: 600px) {
+  .shop-profile-page .gns-location-map { height: 245px; }
+  .shop-profile-page .gns-location-gps-btn { width: 100%; }
+}

@@ -143,13 +143,14 @@ const MyCart = () => {
       orderData,
       { withCredentials: true }
     );
+    setCartProducts([]);
     if (!response.data || response.data.success === false) {
       throw new Error("Failed to create order. Please try again.");
     }
     setShowMobileModal(false);
     alert("Order created successfully");
     // Preserve the original successful checkout behaviour.
-    window.location.reload();
+    // window.location.reload();
   };
 
   // Main Place your order button.

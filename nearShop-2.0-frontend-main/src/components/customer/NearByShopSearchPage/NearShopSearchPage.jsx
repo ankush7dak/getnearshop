@@ -1,1005 +1,655 @@
-import { useEffect, useState, useRef, useCallback } from "react";
-import { FaStar, FaStore, FaSearch, FaShoppingCart, FaSyncAlt, FaArrowLeft, FaPhoneAlt, FaMapMarkerAlt, FaClock, FaTruck, FaDirections } from "react-icons/fa";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
-import { LINKS } from "../../../constants/LinksUtility";
-import "./NearShopSearchPage.css";
 import { QRCodeSVG } from "qrcode.react";
-import useBackButton from "../../../hooks/useBackButton";
 import { Capacitor } from "@capacitor/core";
 import { AppLauncher } from "@capacitor/app-launcher";
+import {
+  FaArrowLeft, FaBoxOpen, FaClock, FaDirections, FaMapMarkerAlt, FaMinus,
+  FaPhoneAlt, FaPlus, FaQrcode, FaSearch, FaShoppingCart, FaStar, FaStore,
+  FaSyncAlt, FaTimes, FaTruck,
+} from "react-icons/fa";
+import { LINKS } from "../../../constants/LinksUtility";
+import useBackButton from "../../../hooks/useBackButton";
+import "./NearShopSearchPage.css";
+
 const SIZE = 10;
 const STORAGE_KEY = "nearShopSearchPreferences.v2";
-
 const DISTANCES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 20, 50, 100, 200, 400, 500];
-const api = (path) => `${LINKS.API_BASE_URL}${path}`;
-const get = (path, params, signal) => axios.get(api(path), { params, signal, withCredentials: true });
-const post = (path, params) => axios.post(api(path), null, { params, withCredentials: true });
-const cancelled = (err) => axios.isCancel(err) || err?.code === "ERR_CANCELED";
-const idOf = (p) => p.productId ?? p.id;
-const validNumber = (v) => v !== null && v !== undefined && v !== "" && Number.isFinite(Number(v));
-const active = (shop) => [true, 1, "1", "true"].includes(shop.isActive);
-const money = (v) => validNumber(v) && Number(v) >= 0 ? `₹${Number(v).toFixed(2)}` : "Price unavailable";
-// Accept Indian local mobile numbers and international phone numbers.
-function phoneHref(value) {
-  const phone = String(value ?? "").trim().replace(/[\s().-]/g, "");
-  return /^\+?\d{7,15}$/.test(phone) ? `tel:${phone}` : null;
+const BASE = LINKS.API_BASE_URL;
+const ALL = "All";
+const NO_PARAMS = {};
+const SHOP_LIST = {
+  path: "/api/customer/getShopData", list: "shopDTOList", page: "shopPage", size: "shopSize",
+  id: shop => shop?.id ?? shop?.shopId, error: "Couldn’t load shops.",
+};
+const CATALOG = {
+  path: "/api/customer/getShopProducts", list: "productDTOList", page: "page", size: "size",
+  id: product => product?.productId ?? product?.id, error: "Couldn’t load products.",
+};
+const inr = new Intl.NumberFormat("en-IN", {
+  style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2,
+});
+const inrWithPaise = new Intl.NumberFormat("en-IN", {
+  style: "currency", currency: "INR", minimumFractionDigits: 2, maximumFractionDigits: 2,
+});
+const get = (path, params, signal) => axios.get(BASE + path, { params, signal, withCredentials: true });
+const post = (path, params) => axios.post(BASE + path, null, { params, withCredentials: true });
+
+function numeric(value) {
+  if (typeof value !== "number" && (typeof value !== "string" || !value.trim())) return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
 }
 
-function getGoogleMapsDirectionUrl(shop) {
-
-  if (
-    !validNumber(shop?.latitude) ||
-    !validNumber(shop?.longitude)
-  ) {
-    return null;
-  }
-
-  const latitude = Number(shop.latitude);
-  const longitude = Number(shop.longitude);
-
-  if (
-    Math.abs(latitude) > 90 ||
-    Math.abs(longitude) > 180
-  ) {
-    return null;
-  }
-
-  const destination = encodeURIComponent(
-    `${latitude},${longitude}`
-  );
-
-  return `https://www.google.com/maps/dir/?api=1&destination=${destination}`;
-}
-async function openShopDirections(e, shop) {
-
-  e.stopPropagation();
-
-  // Allow normal anchor navigation on website
-  if (!Capacitor.isNativePlatform()) {
-    return;
-  }
-
-  e.preventDefault();
-
-  const url = getGoogleMapsDirectionUrl(shop);
-
-  if (!url) {
-    alert("Shop location is unavailable.");
-    return;
-  }
-
-  try {
-
-    const { completed } = await AppLauncher.openUrl({
-      url
-    });
-
-    if (!completed) {
-      throw new Error("Unable to launch Google Maps");
-    }
-
-  } catch (error) {
-
-    console.error("Google Maps error:", error);
-
-    alert("Unable to open directions. Please try again.");
-
-  }
-}
-function formatTime(value) {
-  const match = /^(\d{2}):(\d{2})/.exec(String(value ?? ""));
-  if (!match) return "";
-  const h = Number(match[1]);
-  if (h > 23 || Number(match[2]) > 59) return "";
-  return `${h % 12 || 12}:${match[2]} ${h < 12 ? "AM" : "PM"}`;
-}
-// Backend LocalDateTime values without an offset are interpreted as IST.
-function getReopeningMessage(value, now) {
-  if (!value) return { text: "Reopening time not confirmed", type: "is-unknown" };
-  const raw = String(value).trim();
-  const date = new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw) ? raw : `${raw}+05:30`);
-  if (!Number.isFinite(date.getTime())) {
-    return { text: "Reopening time unavailable", type: "is-unknown" };
-  }
-  if (date.getTime() <= now) {
-    return { text: "Expected reopening time has passed", type: "is-delayed" };
-  }
-  const timeZone = "Asia/Kolkata";
-  const day = new Intl.DateTimeFormat("en-IN", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
-  const time = date.toLocaleTimeString("en-IN", { timeZone, hour: "numeric", minute: "2-digit", hour12: true });
-  const when = day.format(date) === day.format(new Date(now)) ? "today"
-    : day.format(date) === day.format(new Date(now + 86400000)) ? "tomorrow"
-      : `on ${date.toLocaleDateString("en-IN", { timeZone, day: "numeric", month: "short", year: "numeric" })}`;
-  return { text: `Expected to open ${when} at ${time}`, type: "" };
+function asFlag(value) {
+  if ([true, 1, "1", "true"].includes(value)) return true;
+  if ([false, 0, "0", "false"].includes(value)) return false;
+  return null;
 }
 
-function ShopReopeningInfo({ shop, now }) {
-  if (!shop || ![false, 0, "0", "false"].includes(shop.isActive)) return null;
-  const { text, type } = getReopeningMessage(shop.expectedReopenAt, now);
-  return (
-    <span className={`nsp-reopening-info ${type}`}>
-      <FaClock aria-hidden="true" />
-      <span className="nsp-reopening-content">
-        <span className="nsp-reopening-title">{type === "is-delayed" ? "Shop is still closed" : "Next opening"}</span>
-        <span className="nsp-reopening-message">{text}</span>
-        {type === "is-delayed" && <span className="nsp-reopening-hint">Refresh or contact the shop for an updated time.</span>}
-      </span>
-    </span>
-  );
+function textValue(value) {
+  return typeof value === "string" || typeof value === "number" ? String(value).trim() : "";
 }
 
-function productAvailable(product, qty = 0) {
-  return [true, 1, "1", "true"].includes(product.isAvailable)
-    && (!validNumber(product.stock) || Number(product.stock) > qty);
+function stockInfo(product) {
+  const value = numeric(product.stock);
+  const stock = value === null ? null : Math.max(0, Math.floor(value));
+  const untracked = product.stock == null || (typeof product.stock === "string" && !product.stock.trim());
+  const available = asFlag(product.isAvailable) === true && (untracked || (stock !== null && stock > 0));
+  return { stock, available };
 }
-function ShopProfile({ shop, back, openCart, count, cartBusy, now }) {
-  const phone = phoneHref(shop.mobile);
 
-
-  const address = [
-    shop.address,
-    shop.city,
-    shop.state,
-    shop.pincode
-  ].filter(Boolean).join(", ");
-
-  const opening = formatTime(shop.openingTime);
-  const closing = formatTime(shop.closingTime);
-
-  // QR value compatible with your existing shop ID scanner.
-  const qrValue = `${window.location.origin}/api/shop/addNewCustomer/${encodeURIComponent(shop.id)}`;
-
-  const [showQR, setShowQR] = useState(false);
-
-  useBackButton(showQR, () => {
-    setShowQR(false);
-  });
-
-  useEffect(() => {
-    setShowQR(false);
-  }, [shop.id]);
-
-  useEffect(() => {
-    if (!showQR) return;
-
-    const handleEscape = (event) => {
-      if (event.key === "Escape") {
-        setShowQR(false);
-      }
-    };
-
-    window.addEventListener("keydown", handleEscape);
-
-    return () => {
-      window.removeEventListener("keydown", handleEscape);
-    };
-  }, [showQR]);
-
-  return (
-
-    <div className="cont">
-      <div className="nsp-profile-actions">
-
-        <button
-          type="button"
-          className="cart-summary-button secondary"
-          onClick={back}
-          disabled={cartBusy}
-        >
-          <FaArrowLeft aria-hidden="true" />
-          Explore shops
-        </button>
-
-
-
-      </div>
-      <section className="nsp-profile" aria-label="Shop profile">
-
-        {/* SHOP PROFILE HEADER */}
-
-
-        <div className="nsp-profile-top">
-          {/* SHOP LOGO */}
-
-          <span className="nsp-profile-avatar">
-            <SafeImage
-              src={shop.logoUrl || shop.logo_url}
-              alt={`${shop.shopName || "Shop"} logo`}
-              fallback={<FaStore aria-hidden="true" />}
-            />
-          </span>
-
-          {/* SHOP NAME */}
-
-          <div className="nsp-profile-name">
-            <h2>{shop.shopName || "Local shop"}</h2>
-
-            <p>{shop.categoryName || "Local store"}</p>
-
-            <span
-              className={`nsp-status ${active(shop) ? "is-open" : "is-closed"
-                }`}
-            >
-              {active(shop) ? "Open" : "Closed"}
-            </span>
-          </div>
-
-          {/* SHOP QR CODE */}
-
-          {qrValue && (
-            <button
-              type="button"
-              className="nsp-shop-qr"
-              onClick={() => setShowQR(true)}
-              aria-label="Enlarge shop QR code"
-            >
-              <QRCodeSVG
-                value={qrValue}
-                size={65}
-                level="M"
-                marginSize={4}
-                bgColor="#ffffff"
-                fgColor="#111827"
-              />
-
-              <span>Scan QR to connect friends</span>
-            </button>
-          )}
-
-          {/* CALL SHOP */}
-
-          {phone ? (
-            <a
-              className="nsp-call"
-              href={phone}
-              aria-label={`Call ${shop.shopName || "shop"}`}
-            >
-              <FaPhoneAlt aria-hidden="true" />
-              <span>Call Shop</span>
-            </a>
-          ) : (
-            <button
-              className="nsp-call"
-              disabled
-              type="button"
-            >
-              <FaPhoneAlt aria-hidden="true" />
-              <span>No phone</span>
-            </button>
-          )}
-        </div>
-
-        {!active(shop) && (
-          <div className="nsp-profile-reopening">
-            <ShopReopeningInfo shop={shop} now={now} />
-          </div>
-        )}
-
-        {/* SHOP DETAILS */}
-
-        <div className="nsp-profile-details">
-
-          {opening && closing && (
-            <p>
-              <FaClock aria-hidden="true" />
-              <span>{opening} – {closing}</span>
-            </p>
-          )}
-
-          {address && (
-            <p>
-              <FaMapMarkerAlt aria-hidden="true" />
-              <span>{address}</span>
-            </p>
-          )}
-
-          <p>
-            <FaTruck aria-hidden="true" />
-
-            <span>
-              {shop.providesDelivery === true
-                ? `Home delivery available${validNumber(shop.deliveryRange) &&
-                  Number(shop.deliveryRange) > 0
-                  ? ` within ${shop.deliveryRange} km`
-                  : ""
-                }`
-                : shop.providesDelivery === false
-                  ? "Shop pickup"
-                  : "Delivery details unavailable"}
-            </span>
-          </p>
-
-        </div>
-
-        {shop.description && (
-          <p className="nsp-profile-description">
-            {shop.description}
-          </p>
-        )}
-
-        {/* SHOP ACTIONS */}
-
-        <div className="nsp-profile-actions">
-
-          <button
-            type="button"
-            className="cart-summary-button secondary"
-            onClick={back}
-            disabled={cartBusy}
-          >
-            <FaArrowLeft aria-hidden="true" />
-            Explore shops
-          </button>
-
-          <button
-            type="button"
-            className="cart-summary-button"
-            onClick={openCart}
-            disabled={cartBusy}
-          >
-            <FaShoppingCart aria-hidden="true" />
-            My Cart{count > 0 ? ` (${count})` : ""}
-          </button>
-
-        </div>
-
-        {/* ENLARGED QR MODAL */}
-
-        {showQR && qrValue && (
-          <div
-            className="nsp-qr-overlay"
-            onClick={() => setShowQR(false)}
-          >
-            <div
-              className="nsp-qr-modal"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Shop QR code"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <button
-                type="button"
-                className="nsp-qr-close"
-                onClick={() => setShowQR(false)}
-                aria-label="Close QR code"
-                autoFocus
-              >
-                ×
-              </button>
-
-              <span className="nsp-qr-brand">
-                GetNearShop
-              </span>
-
-              <h2>{shop.shopName || "Local shop"}</h2>
-
-              <p>Scan to join this shop</p>
-
-              <div className="nsp-qr-large">
-                <QRCodeSVG
-                  value={qrValue}
-                  size={220}
-                  level="M"
-                  marginSize={4}
-                  bgColor="#ffffff"
-                  fgColor="#111827"
-                />
-              </div>
-
-              <span className="nsp-qr-shop-id">
-                Shop ID: {shop.id}
-              </span>
-
-              <p className="nsp-qr-instruction">
-                Open GetNearShop and scan this QR code
-                to connect with this shop.
-              </p>
-
-              <button
-                type="button"
-                className="nsp-qr-done"
-                onClick={() => setShowQR(false)}
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        )}
-
-      </section>
-    </div>
-  );
-}
 function readPreferences() {
-  try { return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "{}") || {}; }
-  catch { return {}; }
+  try {
+    return JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
 }
-function useDebounced(value, delay = 350) {
-  const [result, setResult] = useState(value);
-  useEffect(() => { const timer = setTimeout(() => setResult(value), delay); return () => clearTimeout(timer); }, [value, delay]);
-  return result;
+
+function useDebounced(text) {
+  const [value, setValue] = useState(text);
+  useEffect(() => {
+    const timer = setTimeout(() => setValue(text), 350);
+    return () => clearTimeout(timer);
+  }, [text]);
+  return value;
 }
-function distanceKm(location, shop) {
-  const values = [location?.lat, location?.lng, shop.latitude, shop.longitude];
-  if (!values.every(validNumber)) return null;
-  const [a, b, c, d] = values.map(Number);
-  if (Math.abs(a) > 90 || Math.abs(c) > 90 || Math.abs(b) > 180 || Math.abs(d) > 180) return null;
+
+function coordinates(latitude, longitude) {
+  const lat = numeric(latitude);
+  const lng = numeric(longitude);
+  return lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180
+    ? { lat, lng } : null;
+}
+
+function useLocation() {
+  const [result, setResult] = useState({ point: null, loading: true, error: "" });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    function fail(error) {
+      if (!live) return;
+      const message = error?.code === 1 ? "Allow location access to find shops near you."
+        : "Couldn’t get your location. Check your location settings and try again.";
+      setResult({ point: null, loading: false, error: message });
+    }
+    setResult({ point: null, loading: true, error: "" });
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(position => {
+        if (!live) return;
+        const point = coordinates(position.coords.latitude, position.coords.longitude);
+        if (point) setResult({ point, loading: false, error: "" });
+        else fail();
+      }, fail, { timeout: 10000, maximumAge: 60000, enableHighAccuracy: false });
+    } else {
+      fail();
+    }
+    return () => { live = false; };
+  }, [attempt]);
+  return { ...result, retry: () => setAttempt(n => n + 1) };
+}
+
+function distanceKm(from, to) {
+  if (!from || !to) return null;
   const rad = Math.PI / 180;
-  const h = Math.sin((c - a) * rad / 2) ** 2 + Math.cos(a * rad) * Math.cos(c * rad) * Math.sin((d - b) * rad / 2) ** 2;
-  return (6371 * 2 * Math.asin(Math.sqrt(Math.max(0, Math.min(1, h))))).toFixed(2);
+  const h = Math.sin((to.lat - from.lat) * rad / 2) ** 2 +
+    Math.cos(from.lat * rad) * Math.cos(to.lat * rad) * Math.sin((to.lng - from.lng) * rad / 2) ** 2;
+  return (12742 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, h))))).toFixed(2);
 }
-function SafeImage({ src, alt, className, fallback }) {
+
+function useCategories(path, params, refresh) {
+  const [options, setOptions] = useState([]);
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [src]);
-  return src && !failed ? <img src={src} alt={alt} className={className} loading="lazy" onError={() => setFailed(true)} /> : fallback;
-}
-function ErrorNotice({ message, retry }) {
-  return message ? <div className="nearshop-error" role="alert"><span>{message}</span>{retry && <button type="button" onClick={retry}>Retry</button>}</div> : null;
-}
-function names(data) { return Array.isArray(data) ? [...new Set(data.map(x => typeof x === "string" ? x : x?.name ?? x?.categoryName ?? x?.subCategoryName).filter(x => typeof x === "string" && x.trim()))] : []; }
-function unpack(data, key) {
-  const list = Array.isArray(data) ? data : data?.[key] ?? data?.content;
-  if (!Array.isArray(list)) throw new Error("Unexpected API response");
-  const last = data?.isLastPage ?? data?.last;
-  return { list, more: list.length > 0 && (typeof last === "boolean" ? !last : list.length >= SIZE) };
-}
-
-export default function NearShopSearchPage() {
-  const navigate = useNavigate();
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const updateTime = () => setNow(Date.now());
-    const timer = setInterval(updateTime, 30000);
-    document.addEventListener("visibilitychange", updateTime);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", updateTime);
-    };
-  }, []);
-  const [prefs] = useState(readPreferences);
-  const [shopSearch, setShopSearch] = useState(typeof prefs.shopSearch === "string" ? prefs.shopSearch : "");
-  const [shopCategory, setShopCategory] = useState(typeof prefs.shopCategory === "string" ? prefs.shopCategory : "All");
-  const [range, setRange] = useState(DISTANCES.includes(prefs.range) ? prefs.range : 1);
-  const [shops, setShops] = useState([]);
-  const [moreShops, setMoreShops] = useState(false);
-  const [categories, setCategories] = useState([]);
-  const [selected, setSelected] = useState(null);
-  const [subcategories, setSubcategories] = useState([]);
-  const [location, setLocation] = useState(null);
-  const [locating, setLocating] = useState(true);
-  const [locationError, setLocationError] = useState("");
-  const [locationRetry, setLocationRetry] = useState(0);
-  const [shopLoading, setShopLoading] = useState(true);
-  const [shopError, setShopError] = useState("");
-  const [categoryError, setCategoryError] = useState("");
-  const [subError, setSubError] = useState("");
-  const [productQuery, setProductQuery] = useState("");
-  const [productCategory, setProductCategory] = useState("All");
-  const [products, setProducts] = useState([]);
-  const [productsLoading, setProductsLoading] = useState(false);
-  const [productError, setProductError] = useState("");
-  const [hasMore, setHasMore] = useState(false);
-  const [cart, setCart] = useState({});
-  const [cartLoading, setCartLoading] = useState(false);
-  const [cartBusy, setCartBusy] = useState(false);
-  const [cartError, setCartError] = useState("");
-  const [refresh, setRefresh] = useState(0);
-  const [cartRefresh, setCartRefresh] = useState(0);
-  const [productRefresh, setProductRefresh] = useState(0);
-  const sentinel = useRef(null);
-  const shopSentinel = useRef(null);
-  const shopSession = useRef(null);
-  const cartLock = useRef(false);
-  const cartRequest = useRef(null);
-  const productSession = useRef(null);
-  const shopId = selected?.id;
-  const shopQuery = useDebounced(shopSearch.trim());
-  const query = useDebounced(productQuery.trim());
-  const shopPending = shopSearch.trim() !== shopQuery;
-  const productPending = productQuery.trim() !== query;
-  const reload = () => setRefresh(v => v + 1);
-  const [searchLinkedShop, setSearchLinkedShop] = useState(
-    typeof prefs.searchLinkedShop === "boolean"
-      ? prefs.searchLinkedShop
-      : true
-  );
-  useEffect(() => {
-    try { sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ shopSearch, shopCategory, range ,searchLinkedShop})); } catch { /* Storage may be unavailable. */ }
-  }, [shopSearch, shopCategory, range,searchLinkedShop]);
-
-  useEffect(() => {
-    let alive = true;
-    setLocating(true); setLocationError("");
-    const fail = () => { if (alive) { setLocation(null); setLocating(false); setLocationError("Location unavailable. Allow location access to find nearby shops."); } };
-    if (!navigator.geolocation) fail();
-    else navigator.geolocation.getCurrentPosition(p => {
-      if (alive) { setLocation({ lat: p.coords.latitude, lng: p.coords.longitude }); setLocating(false); }
-    }, fail, { timeout: 10000, maximumAge: 60000, enableHighAccuracy: false });
-    return () => { alive = false; };
-  }, [locationRetry]);
-
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    setCategoryError("");
-    get("/api/shop/getAllShopCategories", {}, controller.signal).then(r => { if (!controller.signal.aborted) setCategories(names(r.data)); }).catch(e => { if (!cancelled(e)) setCategoryError("Unable to load shop categories."); });
+    setFailed(false);
+    get(path, params, controller.signal).then(({ data }) => {
+      if (controller.signal.aborted) return;
+      if (!Array.isArray(data)) throw new Error("Invalid categories");
+      const values = data.map(c => textValue(typeof c === "string" ? c : c?.name ?? c?.categoryName ?? c?.subCategoryName));
+      setOptions([...new Set(values.filter(name => name && name !== ALL))]);
+    }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
-  }, [refresh]);
-  // Shop list pagination: one request at a time, append unique shops.
-  const loadShops = useCallback(async (session) => {
-    if (
-      !session || session !== shopSession.current || session.busy ||
-      !session.more || session.controller.signal.aborted
-    ) return;
+  }, [path, params, refresh, attempt]);
+  return { options, failed, retry: () => setAttempt(n => n + 1) };
+}
 
+const emptyList = { items: [], more: false, manual: false, loading: false, error: "" };
+
+function usePagedList(spec, params, refresh) {
+  const request = useMemo(() => ({ params, refresh }), [params, refresh]);
+  const sessionRef = useRef(null);
+  const [state, setState] = useState(emptyList);
+  const load = useCallback(async session => {
+    if (!session || session !== sessionRef.current || session.busy || !session.more) return;
+    const { controller, request: current } = session;
     session.busy = true;
-    setShopLoading(true);
-    setShopError("");
-
+    setState(prev => ({ ...prev, loading: true, error: "" }));
     try {
-      const response = await get("/api/customer/getShopData", {
-        ...session.params,
-        shopPage: session.page,
-        shopSize: SIZE,
-      }, session.controller.signal);
-
-      if (session !== shopSession.current || session.controller.signal.aborted) return;
-
-      const { list, more } = unpack(response.data, "shopDTOList");
-      const unique = list.filter(shop => {
-        if (shop?.id == null) return false;
-        const id = String(shop.id);
-        if (session.seen.has(id)) return false;
+      const paging = { ...current.params, [spec.page]: session.page, [spec.size]: SIZE };
+      const { data } = await get(spec.path, paging, controller.signal);
+      if (controller.signal.aborted) return;
+      const rows = Array.isArray(data) ? data : data?.[spec.list] ?? data?.content;
+      if (!Array.isArray(rows)) throw new Error("Invalid page");
+      const fresh = rows.filter(row => {
+        const id = textValue(spec.id(row));
+        if (!id || session.seen.has(id)) return false;
         session.seen.add(id);
         return true;
       });
-
-      setShops(previous => [...previous, ...unique]);
+      const last = asFlag(data?.isLastPage ?? data?.last);
+      session.more = rows.length > 0 && (last === null ? rows.length >= SIZE : !last);
       session.page += 1;
-      // Stop if the server repeats a page without any new shop IDs.
-      session.more = more && unique.length > 0;
-      setMoreShops(session.more);
-    } catch (error) {
-      if (!cancelled(error) && session === shopSession.current && !session.controller.signal.aborted) {
-        setShopError("Unable to load shops. Please try again.");
-      }
+      setState(prev => ({
+        request: current, items: [...prev.items, ...fresh], more: session.more,
+        // A repeated page can be advanced manually without looping the observer.
+        manual: fresh.length === 0, loading: false, error: "",
+      }));
+    } catch {
+      if (!controller.signal.aborted) setState(prev => ({ ...prev, loading: false, error: spec.error }));
     } finally {
       session.busy = false;
-      if (session === shopSession.current && !session.controller.signal.aborted) {
-        setShopLoading(false);
-      }
     }
-  }, []);
+  }, [spec]);
 
-  // Start from page zero whenever search, filters, location or reload changes.
-  // Do not reset merely because a customer opens a shop or returns to the list.
   useEffect(() => {
-    setShops([]);
-    setMoreShops(false);
-    setShopError("");
-    setShopLoading(false);
-
-    if (locating || !location || shopPending) return;
-
-    const session = {
-      controller: new AbortController(),
-      params: {
-        shopSearch: shopQuery,
-        shopCategory: shopCategory === "All" ? "" : shopCategory,
-        shopDistanceRange: range,
-        userLatitude: location.lat,
-        userLongitude: location.lng,
-        searchLinkedShop,
-      },
-      page: 0,
-      busy: false,
-      more: true,
-      seen: new Set(),
-    };
-
-    shopSession.current = session;
-    loadShops(session);
-
+    setState({ ...emptyList, request });
+    if (!request.params) return;
+    const session = { request, controller: new AbortController(), seen: new Set(), page: 0, busy: false, more: true };
+    sessionRef.current = session;
+    load(session);
     return () => {
       session.controller.abort();
-      if (shopSession.current === session) shopSession.current = null;
+      sessionRef.current = null;
     };
-  }, [locating, location, shopPending, shopQuery, shopCategory, range, refresh, searchLinkedShop, loadShops]);
+  }, [request, load]);
 
-  // Request the next page when the bottom of the shop list is near the viewport.
-  useEffect(() => {
-    if (
-      shopId != null || locating || !location || shopPending ||
-      !shopSentinel.current || !moreShops || shopLoading || shopError ||
-      typeof IntersectionObserver === "undefined"
-    ) return;
-
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) {
-        loadShops(shopSession.current);
-      }
-    }, { rootMargin: "180px" });
-
-    observer.observe(shopSentinel.current);
-    return () => observer.disconnect();
-  }, [shopId, locating, location, shopPending, moreShops, shopLoading, shopError, shops.length, loadShops]);
-
-  useEffect(() => {
-    setSubcategories([]); setSubError("");
-    if (shopId == null) return;
-    const controller = new AbortController();
-    get("/api/customer/getSelectedShopSubCategories", { shopId }, controller.signal).then(r => { if (!controller.signal.aborted) setSubcategories(names(r.data)); }).catch(e => { if (!cancelled(e)) setSubError("Unable to load product categories."); });
-    return () => controller.abort();
-  }, [shopId, refresh]);
-  const toggleSearchLinkedShop = (linkedOnly) => {
-    if (searchLinkedShop === linkedOnly) return;
-    setSearchLinkedShop(linkedOnly);
-  };
-
-  const loadProducts = useCallback(async (session) => {
-    if (!session || session !== productSession.current || session.busy || !session.more || session.controller.signal.aborted) return;
-    session.busy = true; setProductsLoading(true); setProductError("");
-    try {
-      const r = await get("/api/customer/getShopProducts", { ...session.params, page: session.page, size: SIZE }, session.controller.signal);
-      if (session !== productSession.current || session.controller.signal.aborted) return;
-      const { list, more } = unpack(r.data, "productDTOList");
-      const unique = list.filter(p => { const id = idOf(p ?? {}); if (id == null || session.seen.has(String(id))) return false; session.seen.add(String(id)); return true; });
-      setProducts(old => [...old, ...unique]);
-      session.page += 1;
-      session.more = more && unique.length > 0;
-      setHasMore(session.more);
-    } catch (e) { if (!cancelled(e) && session === productSession.current) setProductError("Unable to load products. Please retry."); }
-    finally { session.busy = false; if (session === productSession.current && !session.controller.signal.aborted) setProductsLoading(false); }
-  }, []);
-
-  useEffect(() => {
-    setProducts([]); setHasMore(false); setProductError(""); setProductsLoading(false);
-    if (shopId == null || productPending) return;
-    const session = { controller: new AbortController(), params: { shopId, category: productCategory, search: query }, page: 0, busy: false, more: true, seen: new Set() };
-    productSession.current = session;
-    loadProducts(session);
-    return () => { session.controller.abort(); if (productSession.current === session) productSession.current = null; };
-  }, [shopId, productPending, query, productCategory, refresh, productRefresh, loadProducts]);
-
-  useEffect(() => {
-    if (!sentinel.current || !hasMore || productsLoading || productError || productPending || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) loadProducts(productSession.current); }, { rootMargin: "180px" });
-    observer.observe(sentinel.current);
-    return () => observer.disconnect();
-  }, [hasMore, productsLoading, productError, productPending, loadProducts, products.length]);
-
-  useEffect(() => {
-    setCart({}); setCartError(""); setCartLoading(false);
-    if (shopId == null) return;
-    const controller = new AbortController(); cartRequest.current = controller;
-    setCartLoading(true);
-    get("/api/customer/getCartQuantities", { shopId }, controller.signal).then(r => {
-      if (!controller.signal.aborted) { if (!r.data || typeof r.data !== "object" || Array.isArray(r.data)) throw new Error("Invalid cart"); setCart(r.data); }
-    }).catch(e => { if (!cancelled(e)) setCartError("Unable to load cart quantities. Retry before changing your cart."); }).finally(() => { if (!controller.signal.aborted) setCartLoading(false); });
-    return () => controller.abort();
-  }, [shopId, refresh, cartRefresh]);
-
-  const updateCart = async (product, task) => {
-    if (cartLock.current || cartLoading || cartError || shopId == null) return;
-    const productId = idOf(product);
-    if (productId == null || !validNumber(product.price) || Number(product.price) < 0) return;
-    if (task === "add" && !productAvailable(product, Number(cart[productId]) || 0)) return;
-    if (product.shopId != null && String(product.shopId) !== String(shopId)) return;
-    cartLock.current = true; setCartBusy(true); setCartError("");
-    cartRequest.current?.abort();
-    const params = { shopId, productId, productPrice: Number(product.price), cartTask: task };
-    try {
-      let result = await post("/api/customer/addOrDeleteToCart", params);
-      if (result.data === "clearCart") {
-        if (task !== "add" || !window.confirm("Your cart contains items from another shop. Clear it and add this product?")) return;
-        await post("/api/customer/deleteCartItems", { shopId });
-        result = await post("/api/customer/addOrDeleteToCart", params);
-        if (result.data === "clearCart") throw new Error("Cart still belongs to another shop");
-      }
-    } catch (e) { console.error("Cart update failed", e); window.alert("Unable to confirm the cart update. Please check your cart before retrying."); }
-    finally { setCartLoading(true); setCartRefresh(v => v + 1); cartLock.current = false; setCartBusy(false); }
-  };
-
-  const selectShop = (shop) => {
-    if (cartLock.current) return;
-
-    setSelected(shop);
-    setProductQuery("");
-    setProductCategory("All");
-    setProducts([]);
-    setCart({});
-  };
-
-  const back = () => {
-    // Prevent navigation during cart updates
-    if (cartLock.current) return;
-
-    setSelected(null);
-  };
-
-  // Return to shop listing on Android back button
-  useBackButton(selected !== null, back);
-  const openCart = () => navigate("/customer/cart");
-  const loadingShops = locating || shopPending || (!!location && shopLoading);
-  const showShopResults = !!location && !locating && !shopPending;
-  const count = Object.values(cart).reduce((sum, v) => sum + (validNumber(v) && Number(v) > 0 ? Number(v) : 0), 0);
-  return <main className="nearshop-page">
-    <header className="nearshop-heading">
-
-      <div><span className="nearshop-eyebrow">Subscribed</span><h1 className="page-title">Local stores</h1><p className="page-subtitle">Find your stores</p></div>
-      <button type="button" className="reload-button" onClick={reload} disabled={cartBusy || (selected ? productsLoading : loadingShops)}><FaSyncAlt aria-hidden="true" /> Reload</button>
-    </header>
-    {!selected ? <>
-      <ErrorNotice message={locationError} retry={() => setLocationRetry(v => v + 1)} />
-      <ErrorNotice message={categoryError} retry={reload} />
-      <section className="shop-search-panel" aria-label="Shop filters">
-        {/* SHOP SEARCH MODE TOGGLE */}
-
-        <div className="nsp-shop-search-mode">
-
-          <div
-            className="nsp-shop-toggle"
-            role="group"
-            aria-label="Shop search mode"
-          >
-
-            <button
-              type="button"
-              className={`nsp-toggle-option ${searchLinkedShop ? "is-selected" : ""
-                }`}
-              aria-pressed={searchLinkedShop}
-              onClick={() => toggleSearchLinkedShop(true)}
-            >
-              <FaStore aria-hidden="true" />
-
-              <span>My Connnections(shop)</span>
-            </button>
-
-            <button
-              type="button"
-              className={`nsp-toggle-option ${!searchLinkedShop ? "is-selected" : ""
-                }`}
-              aria-pressed={!searchLinkedShop}
-              onClick={() => toggleSearchLinkedShop(false)}
-            >
-              <FaMapMarkerAlt aria-hidden="true" />
-
-              <span>Explore Shops</span>
-            </button>
-
-          </div>
-
-          <p className="nsp-search-mode-description">
-
-            {searchLinkedShop
-              ? "Search shops you are already connected with."
-              : "Discover new shops available on GetNearShop."}
-
-          </p>
-
-        </div>
-        <div className="shop-search-input-wrap"><FaSearch aria-hidden="true" /><input type="search" aria-label="Search shops" className="shop-search-input" placeholder={
-          searchLinkedShop
-            ? "Search your linked shops..."
-            : "Discover new shops..."
-        } value={shopSearch} onChange={e => setShopSearch(e.target.value)} /></div>
-        <select className="shop-filter-select" aria-label="Shop category" value={shopCategory} onChange={e => setShopCategory(e.target.value)}><option value="All">All categories</option>{[...new Set([...categories, ...(shopCategory !== "All" ? [shopCategory] : [])])].filter(c => c !== "All").map(c => <option key={c}>{c}</option>)}</select>
-        <select className="shop-filter-select" aria-label="Distance" value={range} onChange={e => setRange(Number(e.target.value))}>{DISTANCES.map(d => <option key={d} value={d}>Within {d} km</option>)}</select>
-
-      </section>
-      <section className="shops-section" aria-busy={loadingShops}>
-        <div className="section-heading">
-          <p>Choose a shop to explore its products.</p>
-          <span className="result-count">
-            {loadingShops && (!showShopResults || shops.length === 0) ? "Loading…" : `${showShopResults ? shops.length : 0} shops loaded`}
-          </span>
-        </div>
-        <ErrorNotice message={showShopResults ? shopError : ""} retry={() => loadShops(shopSession.current)} />
-        {loadingShops && (!showShopResults || shops.length === 0) && (
-          <p className="products-loading" role="status">{locating ? "Getting your location…" : "Loading shops…"}</p>
-        )}
-        {showShopResults && !shopLoading && !shopError && shops.length === 0 && (
-          <div className="nearshop-empty"><FaStore /><h3>No shops found</h3><p>Try another search, category or distance.</p></div>
-        )}
-        {showShopResults && shops.length > 0 && (
-          <div className="shop-card-grid">
-
-            {shops.map(shop => {
-
-              const distance = distanceKm(location, shop);
-              const directionUrl = getGoogleMapsDirectionUrl(shop);
-
-              return (
-                <article
-                  key={shop.id}
-                  className="shop-card-near-shop"
-                >
-
-                  {/* SHOP CARD CONTENT */}
-
-                  <button
-                    type="button"
-                    className="shop-card-select"
-                    onClick={() => selectShop(shop)}
-                  >
-
-                    <span className="shop-avatar">
-                      <SafeImage
-                        src={shop.logoUrl || shop.logo_url}
-                        alt=""
-                        fallback={<FaStore aria-hidden="true" />}
-                      />
-                    </span>
-
-                    <span className="shop-main">
-
-                      <span className="shop-title-row">
-
-                        <span className="shop-name">
-                          {shop.shopName || "Unnamed shop"}
-                        </span>
-
-                        <span
-                          className={`shop-status ${active(shop) ? "open" : "closed"
-                            }`}
-                        >
-                          {active(shop) ? "Open" : "Closed"}
-                        </span>
-
-                      </span>
-
-                      <span className="category">
-                        {shop.categoryName || "Local store"}
-                      </span>
-
-                      <span className="shop-meta">
-
-                        <span className="rating">
-                          <FaStar aria-hidden="true" />
-                          {shop.rating ?? "New"}
-                        </span>
-
-                        {distance !== null && (
-                          <span className="distance">
-                            {distance} km away
-                          </span>
-                        )}
-
-                      </span>
-
-                      <ShopReopeningInfo
-                        shop={shop}
-                        now={now}
-                      />
-
-                    </span>
-
-                  </button>
-
-                  {/* GOOGLE MAPS DIRECTION BUTTON */}
-
-                  {directionUrl ? (
-                    <a
-                      className="nsp-direction-button"
-                      href={directionUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => openShopDirections(e, shop)}
-                      title={`Get directions to ${shop.shopName || "shop"}`}
-                      aria-label={`Get directions to ${shop.shopName || "shop"}`}
-                    >
-                      <FaDirections aria-hidden="true" />
-
-                      <span>Directions</span>
-                    </a>
-                  ) : (
-                    <button
-                      type="button"
-                      className="nsp-direction-button"
-                      disabled
-                      title="Shop location unavailable"
-                    >
-                      <FaDirections aria-hidden="true" />
-
-                      <span>Unavailable</span>
-                    </button>
-                  )}
-
-                </article>
-              );
-            })}
-
-          </div>
-        )}
-        {showShopResults && shopLoading && shops.length > 0 && (
-          <p className="products-loading" role="status">Loading more shops…</p>
-        )}
-        {showShopResults && moreShops && !shopError && (
-          <div ref={shopSentinel} className="product-sentinel">
-            <button
-              type="button"
-              className="cart-summary-button secondary"
-              disabled={shopLoading}
-              onClick={() => loadShops(shopSession.current)}
-            >
-              Load more shops
-            </button>
-          </div>
-        )}
-        {showShopResults && !moreShops && !shopLoading && !shopError && shops.length > 0 && (
-          <p className="products-end">You have reached the end of the shops.</p>
-        )}
-      </section>
-    </> : <section className="product-container" aria-label="Shop products">
-      <ShopProfile shop={selected} back={back} openCart={() => navigate("/customer/cart")} count={count} cartBusy={cartBusy} now={now} />
-      <ErrorNotice message={subError} retry={reload} /><ErrorNotice message={cartError} retry={() => setCartRefresh(v => v + 1)} />
-      <div className="product-toolbar"><div className="product-search-wrap"><FaSearch aria-hidden="true" /><input type="search" aria-label="Search products" placeholder="Search products..." value={productQuery} onChange={e => setProductQuery(e.target.value)} /></div><select className="product-category-select" aria-label="Product category" value={productCategory} onChange={e => setProductCategory(e.target.value)}><option value="All">All product categories</option>{[...new Set([...subcategories, ...(productCategory !== "All" ? [productCategory] : [])])].filter(c => c !== "All").map(c => <option key={c}>{c}</option>)}</select></div>
-      <ErrorNotice message={productError} retry={() => productSession.current ? loadProducts(productSession.current) : setProductRefresh(v => v + 1)} />
-      {!productPending && <div className="product-card-container">
-        {products.map(product => {
-          const id = idOf(product);
-          const qty = Math.max(0, Number(cart[id]) || 0);
-          const disabled = cartBusy || cartLoading || !!cartError;
-          const validPrice = validNumber(product.price) && Number(product.price) >= 0;
-          const available = productAvailable(product);
-          const canAdd = validPrice && productAvailable(product, qty);
-          const category = product.shopSubcategoryName || product.subcategoryName;
-          return (
-            <article className="product-card" key={id}>
-              <div className="product-image-wrap">
-                <SafeImage src={product.imageLink} alt={product.name || "Product"} className="product-image" fallback={<FaShoppingCart className="product-placeholder" aria-label="No product image" />} />
-              </div>
-              <div className="product-info">
-                {category && <span className="nsp-product-category">{category}</span>}
-                <h3>{product.name || "Unnamed product"}</h3>
-                {product.weight && <p className="nsp-product-weight">{product.weight}</p>}
-                {product.description && <p className="product-description">{product.description}</p>}
-                <p className="product-price">{money(product.price)}</p>
-                <span className={`nsp-status ${available ? "is-open" : "is-closed"}`}>
-                  {/* {available ? "Available" : validNumber(product.stock) && Number(product.stock) <= 0 ? "Out of stock" : "Unavailable"} */}
-                </span>
-                {/* {available && validNumber(product.stock) && Number(product.stock) <= 5 && <p className="nsp-low-stock">Only {product.stock} left</p>} */}
-              </div>
-              <div className="cart-controls">
-                {qty > 0 ? <>
-                  <button type="button" disabled={disabled || !validPrice} aria-label={`Remove one ${product.name}`} onClick={() => updateCart(product, "delete")}>−</button>
-                  <span aria-live="polite">{qty}</span>
-                  <button type="button" disabled={disabled || !canAdd} aria-label={`Add one ${product.name}`} onClick={() => updateCart(product, "add")}>+</button>
-                </> : <button type="button" className="add-to-cart-btn" disabled={disabled || !canAdd} onClick={() => updateCart(product, "add")}>{available ? "Add to cart" : "Unavailable"}</button>}
-              </div>
-            </article>
-          );
-        })}
-      </div>}
-      {(productsLoading || productPending) && <p role="status" className="products-loading">Loading products…</p>}
-      {!productsLoading && !productPending && !productError && products.length === 0 && <div className="nearshop-empty product-empty"><FaSearch /><h3>No products found</h3><p>Try another search or category.</p></div>}
-      {hasMore && !productPending && !productError && <div ref={sentinel} className="product-sentinel"><button type="button" className="cart-summary-button secondary" disabled={productsLoading} onClick={() => loadProducts(productSession.current)}>Load more products</button></div>}
-      {!hasMore && !productsLoading && !productPending && !productError && products.length > 0 && <p className="products-end">You have reached the end of the products.</p>}
-      <div className="nsp-profile-actions">
-
-        <button
-          type="button"
-          className="cart-summary-button secondary"
-          onClick={back}
-          disabled={cartBusy}
-        >
-          <FaArrowLeft aria-hidden="true" />
-          Explore shops
-        </button>
-
-        <button
-          type="button"
-          className="cart-summary-button"
-          onClick={openCart}
-          disabled={cartBusy}
-        >
-          <FaShoppingCart aria-hidden="true" />
-          My Cart{count > 0 ? ` (${count})` : ""}
-        </button>
-
-      </div>
-    </section>}
-  </main>;
+  const next = useCallback(() => load(sessionRef.current), [load]);
+  return { ...(state.request === request ? state : { ...emptyList, loading: !!params }), next };
 }
 
+function Notice({ message, retry }) {
+  if (!message) return null;
+  return <div className="nsp-notice" role="alert">
+    <span>{message}</span>{retry && <button type="button" onClick={retry}>Retry</button>}
+  </div>;
+}
 
+function MoreResults({ list, label }) {
+  const ref = useRef(null);
+  const { more, loading, manual, error, next } = list;
+  useEffect(() => {
+    if (!ref.current || !more || loading || manual || error || !window.IntersectionObserver) return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) next();
+    }, { rootMargin: "180px" });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, [more, loading, manual, error, next]);
+  if (error) return <Notice message={error} retry={next} />;
+  if (loading) return <p className="nsp-feedback" role="status">Loading {label}…</p>;
+  if (!more) return null;
+  return <div className="nsp-more" ref={ref}>
+    <button type="button" className="nsp-button" onClick={next}>Load more {label}</button>
+  </div>;
+}
+
+function SafeImage({ src, fallback }) {
+  const [failedSrc, setFailedSrc] = useState(null);
+  const url = textValue(src);
+  return url && failedSrc !== url
+    ? <img src={url} alt="" loading="lazy" decoding="async" onError={() => setFailedSrc(url)} />
+    : fallback;
+}
+
+function CategorySelect({ label, options, value, onChange }) {
+  const choices = value !== ALL && !options.includes(value) ? [...options, value] : options;
+  return <select aria-label={label} value={value} onChange={e => onChange(e.target.value)}>
+    <option value={ALL}>All categories</option>
+    {choices.map(name => <option key={name} value={name}>{name}</option>)}
+  </select>;
+}
+
+function SearchField({ label, value, onChange }) {
+  return <label className="nsp-search">
+    <FaSearch aria-hidden="true" />
+    <input type="search" aria-label={label} placeholder={label} value={value} onChange={e => onChange(e.target.value)} />
+  </label>;
+}
+
+function Empty({ title, hint }) {
+  return <div className="nsp-empty"><FaSearch aria-hidden="true" /><h3>{title}</h3><p>{hint}</p></div>;
+}
+
+function clock(value) {
+  const match = /^(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?$/.exec(String(value ?? ""));
+  if (!match || +match[1] > 23 || +match[2] > 59) return "";
+  const hours = Number(match[1]);
+  return `${hours % 12 || 12}:${match[2]} ${hours < 12 ? "am" : "pm"}`;
+}
+
+const dateOptions = { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" };
+function reopening(shop, now) {
+  if (asFlag(shop.isActive) !== false) return "";
+  const value = textValue(shop.expectedReopenAt);
+  if (!value) return "Reopening time unconfirmed";
+  // NearShop's offset-free LocalDateTime is in Indian Standard Time.
+  const date = new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value) ? value : value + "+05:30");
+  if (!Number.isFinite(date.getTime())) return "Reopening time unavailable";
+  if (date.getTime() <= now) return "Still closed · Contact the shop for updated hours";
+  const day = date.toLocaleDateString("en-IN", dateOptions);
+  const when = day === new Date(now).toLocaleDateString("en-IN", dateOptions) ? "today"
+    : day === new Date(now + 86400000).toLocaleDateString("en-IN", dateOptions) ? "tomorrow" : day;
+  const time = date.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true });
+  return `Expected to open ${when} at ${time}`;
+}
+
+function ShopStatus({ shop }) {
+  const open = asFlag(shop.isActive);
+  return <span className={`nsp-shop-status ${open === true ? "is-open" : ""}`}>
+    {open === null ? "Hours unconfirmed" : open ? "Open" : "Closed"}
+  </span>;
+}
+
+function Directions({ shop, point, onError }) {
+  if (!point) return <span className="nsp-no-map">Location unavailable</span>;
+  const href = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(`${point.lat},${point.lng}`);
+  async function open(event) {
+    if (!Capacitor.isNativePlatform()) return;
+    event.preventDefault();
+    try {
+      const { completed } = await AppLauncher.openUrl({ url: href });
+      if (!completed) throw new Error("Map launch failed");
+    } catch {
+      onError("Couldn’t open directions. Try again.");
+    }
+  }
+  return <a className="nsp-map" href={href} target="_blank" rel="noopener noreferrer"
+    onClick={open} aria-label={`Directions to ${shop.shopName || "shop"}`}>
+    <FaDirections aria-hidden="true" /> Directions
+  </a>;
+}
+
+function ShopCard({ shop, location, now, onSelect, onError }) {
+  const point = coordinates(shop.latitude, shop.longitude);
+  const distance = distanceKm(location, point);
+  const opening = reopening(shop, now);
+  return <article className="nsp-store-card">
+    <button type="button" className="nsp-store-select" onClick={() => onSelect(shop)}>
+      <span className="nsp-avatar"><SafeImage src={shop.logoUrl || shop.logo_url} fallback={<FaStore aria-hidden="true" />} /></span>
+      <span className="nsp-store-text">
+        <strong>{shop.shopName || "Local shop"}</strong>
+        <span>{shop.categoryName || "Local store"}</span>
+        <span className="nsp-store-meta">
+          <ShopStatus shop={shop} />
+          {distance !== null && <span>{distance} km</span>}
+          {numeric(shop.rating) !== null && <span><FaStar aria-hidden="true" /> {shop.rating}</span>}
+        </span>
+        {opening && <span className="nsp-opening">{opening}</span>}
+      </span>
+    </button>
+    <Directions shop={shop} point={point} onError={onError} />
+  </article>;
+}
+
+function ShopQR({ shop, close }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+  const id = SHOP_LIST.id(shop);
+  const value = `${window.location.origin}/api/shop/addNewCustomer/${encodeURIComponent(id)}`;
+  return <dialog className="nsp-dialog" aria-labelledby="nsp-qr-title" ref={ref}
+    onCancel={event => { event.preventDefault(); close(); }}
+    onClick={event => { if (event.target === event.currentTarget) close(); }}>
+    <div className="nsp-dialog-inner">
+      <button type="button" className="nsp-icon-button nsp-close" onClick={close} aria-label="Close QR code" autoFocus><FaTimes /></button>
+      <h2 id="nsp-qr-title">{shop.shopName || "Shop QR code"}</h2>
+      <p>Scan in GetNearShop to join this shop.</p>
+      <QRCodeSVG value={value} size={220} level="M" marginSize={4} />
+      <p>Shop ID {id}</p>
+    </div>
+  </dialog>;
+}
+
+function ShopProfile({ shop, now, openQR, qrButton }) {
+  const opening = reopening(shop, now);
+  const address = [shop.address, shop.city, shop.state, shop.pincode].map(textValue).filter(Boolean).join(", ");
+  const phone = textValue(shop.mobile).replace(/[\s().-]/g, "");
+  const hours = [clock(shop.openingTime), clock(shop.closingTime)];
+  const delivery = asFlag(shop.providesDelivery);
+  const distance = numeric(shop.deliveryRange);
+  return <header className="nsp-profile">
+    <div className="nsp-profile-head">
+      <span className="nsp-avatar"><SafeImage src={shop.logoUrl || shop.logo_url} fallback={<FaStore aria-hidden="true" />} /></span>
+      <div className="nsp-identity">
+        {shop.categoryName && <span className="nsp-category">{shop.categoryName}</span>}
+        <h1>{shop.shopName || "Local shop"}</h1>
+        <ShopStatus shop={shop} />
+      </div>
+      <div className="nsp-contact">
+        {/^[+]?\d{7,15}$/.test(phone) && <a className="nsp-button" href={`tel:${phone}`}><FaPhoneAlt aria-hidden="true" />Call shop</a>}
+        <button type="button" className="nsp-button" ref={qrButton} onClick={openQR}><FaQrcode aria-hidden="true" />Shop QR</button>
+      </div>
+    </div>
+    {opening && <p className="nsp-opening">{opening}</p>}
+    <div className="nsp-profile-details">
+      {hours.every(Boolean) && <span><FaClock />{hours.join(" – ")}</span>}
+      {address && <span><FaMapMarkerAlt />{address}</span>}
+      {delivery !== null && <span><FaTruck />{delivery ? `Home delivery${distance > 0 ? ` within ${distance} km` : ""}` : "Shop pickup"}</span>}
+    </div>
+    {shop.description && <p className="nsp-shop-description">{shop.description}</p>}
+  </header>;
+}
+
+function readQuantities(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Invalid cart");
+  const cart = new Map();
+  for (const [id, value] of Object.entries(data)) {
+    const qty = numeric(value);
+    if (!Number.isSafeInteger(qty) || qty < 0) throw new Error("Invalid quantity");
+    if (qty) cart.set(id, qty);
+  }
+  return cart;
+}
+
+function useShopCart(shopId) {
+  const [quantities, setQuantities] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState(null);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const reading = useRef(null);
+  const writing = useRef(false);
+  const live = useRef(false);
+
+  const read = useCallback(async () => {
+    reading.current?.abort();
+    const controller = new AbortController();
+    reading.current = controller;
+    setLoading(true);
+    setError("");
+    try {
+      const { data } = await get("/api/customer/getCartQuantities", { shopId }, controller.signal);
+      if (!controller.signal.aborted) setQuantities(readQuantities(data));
+    } catch {
+      if (!controller.signal.aborted) setError("Couldn’t verify your cart quantities. Retry to update them.");
+    } finally {
+      if (!controller.signal.aborted) {
+        reading.current = null;
+        setLoading(false);
+      }
+    }
+  }, [shopId]);
+
+  useEffect(() => {
+    live.current = true;
+    read();
+    return () => { live.current = false; reading.current?.abort(); };
+  }, [read]);
+
+  async function change(product, task) {
+    if (writing.current || reading.current || loading || error || !quantities) return;
+    const productId = CATALOG.id(product);
+    if (product.shopId != null && String(product.shopId) !== String(shopId)) return;
+    const qty = quantities.get(String(productId)) || 0;
+    const price = numeric(product.price);
+    const { stock, available } = stockInfo(product);
+    if (price === null || price < 0 || (task === "delete" && qty < 1)) return;
+    if (task === "add" && (!available || (stock !== null && qty >= stock))) return;
+    const params = { shopId, productId, productPrice: price, cartTask: task };
+    writing.current = true;
+    setBusyId(String(productId));
+    setNotice("");
+    let cleared = false;
+    try {
+      const path = "/api/customer/addOrDeleteToCart";
+      const result = await post(path, params);
+      if (result.data === "clearCart" && live.current) {
+        if (task !== "add") throw new Error("Cart belongs to another shop");
+        if (!window.confirm("Your cart contains items from another shop. Clear it and add this product?")) return;
+        await post("/api/customer/deleteCartItems", { shopId });
+        cleared = true;
+        if ((await post(path, params)).data === "clearCart") throw new Error("Shop mismatch");
+      }
+    } catch {
+      if (live.current) setNotice(cleared
+        ? "Your previous cart was cleared. Check My cart to confirm whether this item was added."
+        : "Couldn’t confirm the change. Check your cart before trying again.");
+    } finally {
+      if (live.current) await read();
+      writing.current = false;
+      if (live.current) setBusyId(null);
+    }
+  }
+  return { quantities, loading, busyId, writing, error, notice, change, read };
+}
+
+function ProductCard({ product, cart, shopId, openCart }) {
+  const id = String(CATALOG.id(product));
+  const name = textValue(product.name) || "Unnamed product";
+  const category = textValue(product.shopSubcategoryName || product.subcategoryName);
+  const weight = textValue(product.weight);
+  const unit = textValue(product.unit);
+  const pack = weight && unit && /^\d+(?:[.,]\d+)?$/.test(weight) ? `${weight} ${unit}` : weight || unit;
+  const price = numeric(product.price);
+  const priced = price !== null && price >= 0;
+  const qty = cart.quantities?.get(id) || 0;
+  const { available, stock } = stockInfo(product);
+  const inShop = product.shopId == null || String(product.shopId) === String(shopId);
+  const sellable = available && inShop;
+  const locked = cart.loading || !!cart.error || cart.busyId !== null;
+  const atLimit = stock !== null && qty >= stock;
+  const stockLabel = !sellable ? (stock === 0 ? "Out of stock" : "Unavailable")
+    : stock !== null && stock <= 5 ? `Only ${stock} left` : "";
+  const updating = cart.busyId === id;
+  const ready = cart.quantities !== null;
+
+  return <article className="nsp-product" aria-label={name}>
+    <div className="nsp-product-media">
+      <SafeImage src={product.imageLink} fallback={<FaBoxOpen className="nsp-placeholder" aria-hidden="true" />} />
+      {stockLabel && <span className={`nsp-stock ${sellable ? "is-low" : ""}`}>{stockLabel}</span>}
+      <div className="nsp-product-action" aria-busy={updating}>
+        {qty > 0 && (!priced || !inShop) ? <button type="button" className="nsp-cart-link" onClick={openCart} disabled={cart.busyId !== null}
+          aria-label={`View ${qty} of ${name} in My cart`}>In cart · {qty}</button>
+          : qty > 0 ? <div className="nsp-stepper" role="group" aria-label={`Quantity of ${name}`}>
+          <button type="button" disabled={locked} aria-label={`Remove one ${name}`}
+            onClick={() => cart.change(product, "delete")}><FaMinus aria-hidden="true" /></button>
+          <span aria-live="polite">{qty}</span>
+          <button type="button" disabled={locked || !sellable || atLimit}
+            aria-label={`Add one ${name}`} title={atLimit ? "Stock limit reached" : undefined}
+            onClick={() => cart.change(product, "add")}><FaPlus aria-hidden="true" /></button>
+        </div> : sellable && priced ? <button type="button" className="nsp-add" disabled={locked || !ready}
+          aria-label={`Add ${name} to cart`} onClick={() => cart.change(product, "add")}>
+          {updating || (!ready && cart.loading) ? "…" : <><FaPlus aria-hidden="true" /> Add</>}
+        </button> : null}
+      </div>
+    </div>
+    <div className="nsp-product-body">
+      {category && <span className="nsp-category">{category.replace(/_/g, " ")}</span>}
+      <h3>{name}</h3>
+      {pack && <p className="nsp-pack">{pack}</p>}
+      {product.description && <p className="nsp-description" title={product.description}>{product.description}</p>}
+      <div className={`nsp-price ${priced ? "" : "is-missing"}`}>{priced ? (Number.isInteger(price) ? inr : inrWithPaise).format(price) : "Price unavailable"}</div>
+    </div>
+  </article>;
+}
+
+function ShopCatalog({ shop, now, onBack }) {
+  const navigate = useNavigate();
+  const id = SHOP_LIST.id(shop);
+  const [qr, setQR] = useState(false);
+  const qrButton = useRef(null);
+  const openCart = () => navigate("/customer/cart");
+  const closeQR = () => {
+    setQR(false);
+    requestAnimationFrame(() => qrButton.current?.focus());
+  };
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState(ALL);
+  const [refresh, setRefresh] = useState(0);
+  const search = useDebounced(query.trim());
+  const pending = query.trim() !== search;
+  const params = useMemo(() => pending ? null : { shopId: id, category, search }, [id, category, search, pending]);
+  const list = usePagedList(CATALOG, params, refresh);
+  const shopParams = useMemo(() => ({ shopId: id }), [id]);
+  const categories = useCategories("/api/customer/getSelectedShopSubCategories", shopParams, refresh);
+  const cart = useShopCart(id);
+  const busy = cart.busyId !== null;
+  const back = () => {
+    if (qr) closeQR();
+    else if (!cart.writing.current) onBack();
+  };
+  useBackButton(true, back);
+
+  const total = cart.quantities && [...cart.quantities.values()].reduce((a, b) => a + b, 0);
+  function reload() {
+    if (cart.writing.current) return;
+    setRefresh(n => n + 1);
+    cart.read();
+  }
+  return <>
+    <nav className="nsp-nav" aria-label="Shop navigation">
+      <button type="button" className="nsp-back" onClick={back} disabled={busy}><FaArrowLeft aria-hidden="true" />Explore shops</button>
+      <button type="button" className="nsp-button nsp-primary" disabled={busy} onClick={openCart}>
+        <FaShoppingCart aria-hidden="true" /> My cart {total > 0 && <span className="nsp-count">{total}</span>}
+      </button>
+    </nav>
+    <ShopProfile shop={shop} now={now} openQR={() => setQR(true)} qrButton={qrButton} />
+    {qr && <ShopQR shop={shop} close={closeQR} />}
+    <section aria-labelledby="nsp-catalog-title">
+      <div className="nsp-heading-row">
+        <h2 id="nsp-catalog-title">Products</h2>
+        <button type="button" className="nsp-icon-button" onClick={reload} disabled={busy || list.loading || cart.loading}
+          aria-label="Refresh catalog and cart" title="Refresh catalog and cart"><FaSyncAlt aria-hidden="true" /></button>
+      </div>
+      <div className="nsp-catalog-filters">
+        <SearchField label="Search products" value={query} onChange={setQuery} />
+        <CategorySelect label="Product category" options={categories.options} value={category} onChange={setCategory} />
+      </div>
+      <Notice message={categories.failed && "Couldn’t load product categories."} retry={categories.retry} />
+      <Notice message={cart.error} retry={cart.read} /><Notice message={cart.notice} />
+      {!!list.items.length && <div className="nsp-product-grid">
+        {list.items.map(product => <ProductCard key={CATALOG.id(product)} product={product} cart={cart} shopId={id} openCart={openCart} />)}
+      </div>}
+      {pending ? <p className="nsp-feedback" role="status">Searching products…</p> : <MoreResults list={list} label="products" />}
+      {!pending && !list.loading && !list.error && !list.more && !list.items.length &&
+        <Empty title="No products found" hint={query || category !== ALL ? "Try another search or category." : "This shop hasn’t listed any products yet."} />}
+    </section>
+  </>;
+}
+
+export default function NearShopSearchPage() {
+  const [prefs] = useState(readPreferences);
+  const [query, setQuery] = useState(typeof prefs.shopSearch === "string" ? prefs.shopSearch : "");
+  const [category, setCategory] = useState(typeof prefs.shopCategory === "string" ? prefs.shopCategory : ALL);
+  const [range, setRange] = useState(DISTANCES.includes(prefs.range) ? prefs.range : 1);
+  const [linked, setLinked] = useState(typeof prefs.searchLinkedShop === "boolean" ? prefs.searchLinkedShop : true);
+  const [selected, setSelected] = useState(null);
+  const [refresh, setRefresh] = useState(0);
+  const [mapError, setMapError] = useState("");
+  const [now, setNow] = useState(Date.now);
+  const returnTo = useRef(null);
+  const location = useLocation();
+  const search = useDebounced(query.trim());
+  const pending = search !== query.trim();
+  const params = useMemo(() => location.point && !pending ? {
+    shopSearch: search, shopCategory: category === ALL ? "" : category, shopDistanceRange: range,
+    userLatitude: location.point.lat, userLongitude: location.point.lng, searchLinkedShop: linked,
+  } : null, [location.point, pending, search, category, range, linked]);
+  const list = usePagedList(SHOP_LIST, params, refresh);
+  const categories = useCategories("/api/shop/getAllShopCategories", NO_PARAMS, refresh);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ shopSearch: query, shopCategory: category, range, searchLinkedShop: linked }));
+    } catch { /* Browsing still works when storage is disabled. */ }
+  }, [query, category, range, linked]);
+  useEffect(() => {
+    const update = () => setNow(Date.now());
+    const timer = setInterval(update, 30000);
+    document.addEventListener("visibilitychange", update);
+    return () => { clearInterval(timer); document.removeEventListener("visibilitychange", update); };
+  }, []);
+  useEffect(() => {
+    if (selected) {
+      window.scrollTo(0, 0);
+    } else if (returnTo.current) {
+      const { id, y } = returnTo.current;
+      returnTo.current = null;
+      document.getElementById("nsp-shop-" + id)?.querySelector("button")?.focus({ preventScroll: true });
+      window.scrollTo(0, y);
+    }
+  }, [selected]);
+  function select(shop) {
+    returnTo.current = { id: SHOP_LIST.id(shop), y: window.scrollY };
+    setMapError("");
+    setSelected(shop);
+  }
+
+  return <main className="nearshop-page">
+    {selected ? <ShopCatalog key={SHOP_LIST.id(selected)} shop={selected} now={now} onBack={() => setSelected(null)} /> : <>
+      <header className="nsp-heading-row">
+        <h1>Local shops</h1>
+        <button type="button" className="nsp-button" disabled={location.loading || list.loading}
+          onClick={() => { setRefresh(n => n + 1); if (!location.point) location.retry(); }}>
+          <FaSyncAlt aria-hidden="true" /> Reload
+        </button>
+      </header>
+      <div role="group" aria-label="Shop search mode" className="nsp-tabs">
+        <button type="button" aria-pressed={linked} onClick={() => setLinked(true)}>My connections</button>
+        <button type="button" aria-pressed={!linked} onClick={() => setLinked(false)}>Explore shops</button>
+      </div>
+      <div className="nsp-shop-filters">
+        <SearchField label={linked ? "Search connected shops" : "Search nearby shops"} value={query} onChange={setQuery} />
+        <CategorySelect label="Shop category" options={categories.options} value={category} onChange={setCategory} />
+        <select aria-label="Distance" value={range} onChange={e => setRange(Number(e.target.value))}>
+          {DISTANCES.map(d => <option key={d} value={d}>Within {d} km</option>)}
+        </select>
+      </div>
+      <Notice message={location.error} retry={location.retry} />
+      <Notice message={categories.failed && "Couldn’t load shop categories."} retry={categories.retry} />
+      <Notice message={mapError} />
+      <section aria-label="Shop results">
+        {location.loading || pending ? <p className="nsp-feedback" role="status">{location.loading ? "Getting your location…" : "Searching shops…"}</p>
+          : location.point && <>
+            {!!list.items.length && <>
+              <p className="nsp-result-count">{list.items.length} {list.items.length === 1 ? "shop" : "shops"} loaded</p>
+              <div className="nsp-store-grid">{list.items.map(shop =>
+                <div key={SHOP_LIST.id(shop)} id={"nsp-shop-" + SHOP_LIST.id(shop)}>
+                  <ShopCard shop={shop} location={location.point} now={now} onSelect={select} onError={setMapError} />
+                </div>)}</div>
+            </>}
+            <MoreResults list={list} label="shops" />
+            {!list.loading && !list.error && !list.more && !list.items.length &&
+              <Empty title={linked ? "No connected shops found" : "No shops found"} hint="Try another search, category or distance." />}
+          </>}
+      </section>
+    </>}
+  </main>;
+}

@@ -1,14 +1,11 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { FaStore } from "react-icons/fa";
 import "./Loading.css";
 
 const Loading = ({
-  message = "Getting things ready...",
+  message = "",
   fullscreen = true,
-  showBrand = true,
 }) => {
-
   useEffect(() => {
     if (!fullscreen) return;
 
@@ -24,49 +21,22 @@ const Loading = ({
   const loader = (
     <div
       className={`gns-loader-overlay ${
-        fullscreen ? "gns-loader-fullscreen" : "gns-loader-inline"
+        fullscreen
+          ? "gns-loader-fullscreen"
+          : "gns-loader-inline"
       }`}
       role="status"
       aria-live="polite"
-      aria-label={message}
+      aria-label={message || "Loading"}
     >
-      <div className="gns-loader-card">
+      <div className="gns-loader-content">
+        <div className="gns-loader-spinner" />
 
-        {/* Animated spinner */}
-        <div className="gns-loader-animation">
-          <div className="gns-loader-ring" />
-
-          <div className="gns-loader-icon">
-            <FaStore aria-hidden="true" />
-          </div>
-        </div>
-
-        {/* Application branding */}
-        {showBrand && (
-          <div className="gns-loader-brand">
-            <span>GET</span>NEAR<span>SHOP</span>
-          </div>
-        )}
-
-        {/* Loading message */}
-        <p className="gns-loader-message">
-          {message}
-        </p>
-
-        {/* Animated progress bar */}
-        <div
-          className="gns-loader-progress"
-          aria-hidden="true"
-        >
-          <div className="gns-loader-progress-bar" />
-        </div>
-
-        {showBrand && (
-          <p className="gns-loader-tagline">
-            Your neighbourhood, connected.
+        {message && (
+          <p className="gns-loader-message">
+            {message}
           </p>
         )}
-
       </div>
     </div>
   );

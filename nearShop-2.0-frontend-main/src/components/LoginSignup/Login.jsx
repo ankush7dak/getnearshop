@@ -954,7 +954,7 @@ const API = (LINKS.API_BASE_URL || "").replace(/\/+$/, "");
 const WEBSITE_URL = "https://getnearshop.in";
 
 const APP_DOWNLOAD_URL =
-  `${WEBSITE_URL}/downloads/getnearshop.apk`;
+  `${WEBSITE_URL}/downloads/getNearShop.apk`;
 
 // Enable whenever mobile/password login is required
 const ENABLE_MOBILE_LOGIN = false;
@@ -1405,6 +1405,15 @@ const Login = () => {
 
             {/* Role information */}
 
+            
+
+            {/* Existing Google Authentication */}
+
+            <div className="gns-login-google">
+
+              <GoogleSignIn />
+
+            </div>
             <div className="gns-login-role-information">
 
               <div>
@@ -1442,14 +1451,6 @@ const Login = () => {
               <strong> Shopkeeper.</strong>
             </p>
 
-
-            {/* Existing Google Authentication */}
-
-            <div className="gns-login-google">
-
-              <GoogleSignIn />
-
-            </div>
 
 
             {error && (
@@ -1611,6 +1612,8 @@ const Login = () => {
 
                 <a
                   href={APP_DOWNLOAD_URL}
+                                    download="getNearShop.apk"
+
                   className="gns-login-download-button"
                 >
 
