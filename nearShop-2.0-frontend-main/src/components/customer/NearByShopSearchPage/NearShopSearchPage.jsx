@@ -493,7 +493,7 @@ function ProductCard({ product, cart, shopId, openCart }) {
     <div className="nsp-product-body">
       {category && <span className="nsp-category">{category.replace(/_/g, " ")}</span>}
       <h3>{name}</h3>
-      {pack && <p className="nsp-pack">{pack}</p>}
+      {/* {pack && <p className="nsp-pack">{pack}</p>} */}
       {product.description && <p className="nsp-description" title={product.description}>{product.description}</p>}
       <div className={`nsp-price ${priced ? "" : "is-missing"}`}>{priced ? (Number.isInteger(price) ? inr : inrWithPaise).format(price) : "Price unavailable"}</div>
     </div>
